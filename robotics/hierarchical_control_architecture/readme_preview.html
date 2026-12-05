@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<!-- ローカルプレビュー専用。はてなブログへ貼り付ける場合は *_hatena.html を使ってください。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ロボット制御で応用される階層型制御アーキテクチャ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef2f7; }
+  .page {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 48px 56px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(15, 23, 42, .08);
+  }
+  .article-title {
+    margin: 0 0 28px;
+    padding: 0 0 18px;
+    border-bottom: 3px solid #1e3a8a;
+    color: #0f172a;
+    font-family: 'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans','BIZ UDPGothic',Meiryo,sans-serif;
+    font-size: 28px;
+    line-height: 1.45;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  @media (max-width: 720px) {
+    .page { margin: 0; padding: 28px 18px; border-radius: 0; }
+    .article-title { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+<h1 class="article-title">ロボット制御で応用される階層型制御アーキテクチャ</h1>
+<!-- ============================================================
+     はてなブログ「HTML編集」モード用の記事本文
+     生成元: readme.md
+     記事タイトルははてなブログ側のタイトル欄に設定してください
+     インタラクションが動かない場合は、末尾のスクリプト部分を
+     「デザイン > カスタマイズ > 記事下」へ移動してください
+     ============================================================ -->
+<div data-hatena-article="1" style="font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans','BIZ UDPGothic',Meiryo,sans-serif;font-size:16px;line-height:1.9;color:#1f2937;letter-spacing:.01em;overflow-wrap:break-word;word-wrap:break-word;">
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ロボット制御では姿勢や動作をつかさどるアクチュエータの制御もあれば、周辺状況を集めて回って次の動作を決める制御もあります。
+前者は短期間で次々と指示が必要ですが、後者はマルチセンサから収集した情報を複雑なアルゴリズムを使って計算を行う重い処理です。
+この性格の異なる処理を同じ計算機で計算させるかというと、Noです。
+計算機を上位と下位に分けることが一般的です。
+今日はそんな計算機を分散させるアーキテクチャについて説明していきます。</p>
+<div role="navigation" aria-label="目次" style="margin:0 0 32px;padding:18px 22px;border:1px solid #dbeafe;border-radius:10px;background-color:#f8fafc;font-size:14px;line-height:1.75;">
+<div style="margin:0 0 10px;padding-left:10px;border-left:4px solid #2563eb;font-size:15px;font-weight:700;color:#1e3a8a;letter-spacing:.04em;">目次</div>
+<ol style="margin:0;padding-left:1.4em;list-style:decimal;">
+<li style="margin:4px 0;"><a href="#sec-1" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">アーキテクチャ</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-2" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">なぜ分けるのか</a></li>
+<li style="margin:4px 0;"><a href="#sec-3" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">通信の例</a></li>
+<li style="margin:4px 0;"><a href="#sec-4" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">一言でまとめると</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-5" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">階層型制御アーキテクチャでない場合</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-6" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">比喩で理解する</a></li>
+<li style="margin:4px 0;"><a href="#sec-7" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">具体的に起こる不具合</a></li>
+<li style="margin:4px 0;"><a href="#sec-8" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">シナリオで見る不具合</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-9" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">階層型制御アーキテクチャの実例</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-10" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">例1: ドローン（PX4 + Raspberry Pi / NVIDIA Jetson）</a></li>
+<li style="margin:4px 0;"><a href="#sec-11" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">例2: 産業用ロボットアーム（Fanuc / ABB / UR）</a></li>
+<li style="margin:4px 0;"><a href="#sec-12" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">例3: 自動運転車（Tesla / Waymo / 一般車のADAS）</a></li>
+<li style="margin:4px 0;"><a href="#sec-13" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">例4: 自家用・研究用（Raspberry Pi 5 + Arduino / Teensy）</a></li>
+<li style="margin:4px 0;"><a href="#sec-14" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">4つの例の共通点</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-15" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">計算機特徴</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-16" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">上位計算機：「脳」</a></li>
+<li style="margin:4px 0;"><a href="#sec-17" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">下位計算機：「脊髄・反射神経」</a></li>
+<li style="margin:4px 0;"><a href="#sec-18" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">比喩で見た分担</a></li>
+<li style="margin:4px 0;"><a href="#sec-19" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">ユーザー様が構築しうる構成の例</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-20" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">階層型制御アーキテクチャ研究</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-21" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">1. NIST（米国国立標準技術研究所）の階層型ロボット制御アーキテクチャ</a></li>
+<li style="margin:4px 0;"><a href="#sec-22" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">2. マニピュレータの動的制御の階層化に関する研究（1988年）</a></li>
+<li style="margin:4px 0;"><a href="#sec-23" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">3. Rodney Brooks の包摂アーキテクチャ（Subsumption Architecture、MIT、1986年）</a></li>
+<li style="margin:4px 0;"><a href="#sec-24" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">4. 階層型ロバスト制御（日本ロボット学会誌）</a></li>
+<li style="margin:4px 0;"><a href="#sec-25" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">5. 倉庫物流用移動ロボットの2層制御システム（2024年）</a></li>
+<li style="margin:4px 0;"><a href="#sec-26" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">6. ロボットのための階層型深層強化学習（日本ロボット学会誌、2021年）</a></li>
+<li style="margin:4px 0;"><a href="#sec-27" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">7. オムロンの並列型行動アーキテクチャ研究（2025年）</a></li>
+<li style="margin:4px 0;"><a href="#sec-28" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">研究例のまとめ</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-29" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">総括</a></li>
+<li style="margin:4px 0;"><a href="#sec-30" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">関連記事</a></li>
+</ol>
+</div>
+<h2 id="sec-1" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">アーキテクチャ</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">典型的な構成は以下のように上位計算機と下位計算機の分割です。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">役割</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア例</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">上位計算機</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">画像処理・SLAM・経路計画・AI推論</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">NVIDIA Jetson、Raspberry Pi 5、x86 PC</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">下位計算機</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">アクチュエータ制御・センサ読み出し・安全監視</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Arduino、Teensy、STM32、ESP32</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">このように計算機を分割するアーキテクチャを <strong style="font-weight:700;">階層型制御アーキテクチャ（Hierarchical Control Architecture）</strong> と呼びます。</p>
+<h3 id="sec-2" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">なぜ分けるのか</h3>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">リアルタイム性</strong>：アクチュエータ制御はミリ秒単位の厳密なタイミングが必要。画像処理の重い計算がそのタイミングを乱すことを防ぐ</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">安全性</strong>：上位計算機がフリーズしても、下位計算機が緊急停止や姿勢勢維持を継続できる</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">負荷分散</strong>：画像認識（GPU負荷）とモーター制御（GPIO/タイマー負荷）を別ハードで処理</li></ul>
+<h3 id="sec-3" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">通信の例</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">上位と下位を <strong style="font-weight:700;">ROS2</strong>、<strong style="font-weight:700;">CAN</strong>、<strong style="font-weight:700;">EtherCAT</strong>、<strong style="font-weight:700;">UART</strong> などで接続します。</p>
+<pre style="margin:18px 0 24px;padding:16px 18px;border-radius:8px;background-color:#0f172a;color:#e2e8f0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;line-height:1.7;overflow-x:auto;-webkit-overflow-scrolling:touch;tab-size:4;"><code style="margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;white-space:pre;">[NVIDIA Jetson: カメラ画像→物体検出→目標位置生成]
+              ↓ (ROS2 / Twistメッセージ)
+[Teensy 4.1: モーターPID制御・IMU読み取り・緊急停止]
+              ↓
+        [モータードライバ・サーボ]
+</code></pre>
+<h3 id="sec-4" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">一言でまとめると</h3>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;"><strong style="font-weight:700;">「脳（認知・判断）と脊髄（運動制御）を別の計算機に分ける」</strong> 設計が標準的に使われています。**</p></blockquote>
+<h2 id="sec-5" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">階層型制御アーキテクチャでない場合</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">単一の計算機で「重い画像処理」と「アクチュエータのリアルタイム制御」の両方を同時に行うと、以下のような不具合が起こります。</p>
+<h3 id="sec-6" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">比喩で理解する</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">「運転中に、運転手が自分でナビの経路計算もしている」</strong> 状態です。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">交差点で「右折か左折か」を深く考えている間に、ハンドル操作をミスる</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">ナビの計算に夢中になって、ブレーキのタイミングを1秒遅らせる</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">前方の歩行者を認識する処理が重くて、ステアリングの制御がカクカクになる</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ロボットでも同じことが起こります。</p>
+<h3 id="sec-7" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">具体的に起こる不具合</h3>
+<p style="margin:22px 0 10px;padding:7px 12px;border-left:4px solid #60a5fa;border-radius:0 4px 4px 0;background-color:#eff6ff;color:#1e40af;font-size:14.5px;line-height:1.7;"><strong style="font-weight:700;">1. 制御周期の乱れ（ジッター）</strong></p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">アクチュエータ制御は<strong style="font-weight:700;">一定周期</strong>（例：1msごと）で実行される必要があります。しかし、画像処理のような重いタスクが実行中は、OSが制御タスクを「後回し」にします。</p>
+<pre style="margin:18px 0 24px;padding:16px 18px;border-radius:8px;background-color:#0f172a;color:#e2e8f0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;line-height:1.7;overflow-x:auto;-webkit-overflow-scrolling:touch;tab-size:4;"><code style="margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;white-space:pre;">理想:  制御→制御→制御→制御→制御 （1ms間隔）
+実際:  制御→制御→[画像処理で50ms停止]→制御→制御
+</code></pre>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果</strong>：モーターのトルク更新が遅れ、振動や追従遅延、最悪の場合は転倒が発生します。</p>
+<p style="margin:22px 0 10px;padding:7px 12px;border-left:4px solid #60a5fa;border-radius:0 4px 4px 0;background-color:#eff6ff;color:#1e40af;font-size:14.5px;line-height:1.7;"><strong style="font-weight:700;">2. 緊急時の反応遅れ</strong></p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">障害物検知や転倒検知などの<strong style="font-weight:700;">緊急停止処理</strong>は、ミリ秒単位で応答する必要があります。しかし、重い処理がCPUを占有している間は、緊急処理が実行されません。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">例</strong>：AGVが人を検知したのに、画像のセマンティックセグメンテーション処理が終わるまでブレーキがかからない。</p>
+<p style="margin:22px 0 10px;padding:7px 12px;border-left:4px solid #60a5fa;border-radius:0 4px 4px 0;background-color:#eff6ff;color:#1e40af;font-size:14.5px;line-height:1.7;"><strong style="font-weight:700;">3. ガベージコレクション（GC）による停止</strong></p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">Python や Java などの言語では、メモリ整理のための GC が発動すると、<strong style="font-weight:700;">数十〜数百ms 一切の処理が停止</strong>します。</p>
+<pre style="margin:18px 0 24px;padding:16px 18px;border-radius:8px;background-color:#0f172a;color:#e2e8f0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;line-height:1.7;overflow-x:auto;-webkit-overflow-scrolling:touch;tab-size:4;"><code style="margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;white-space:pre;">通常運転中... → [GC発動: 100msフリーズ] → モーター制御が100ms分飛ぶ
+</code></pre>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果</strong>：ドローンなら姿勢が崩れ墜落、マニピュレータなら目標軌道から大きく外れる。</p>
+<p style="margin:22px 0 10px;padding:7px 12px;border-left:4px solid #60a5fa;border-radius:0 4px 4px 0;background-color:#eff6ff;color:#1e40af;font-size:14.5px;line-height:1.7;"><strong style="font-weight:700;">4. センサーデータの喪失</strong></p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">IMUやエンコーダからのデータは、一定間隔で読み取る必要があります。CPUが画像処理に占有されている間、センサーバッファがオーバーフローして<strong style="font-weight:700;">データが失われます</strong>。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果</strong>：「今の関節角度が分からない」状態になり、逆運動学の計算が狂い、機械に衝突する。</p>
+<h3 id="sec-8" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">シナリオで見る不具合</h3>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ロボット種別</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">階層分離なしの不具合</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">ドローン</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">カメラ画像のAI推論中にGCが発生 → 100ms制御が止まる → 姿勢崩れて墜落</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">マニピュレータ</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">物体認識処理にCPUが奪われる → 1ms周期の軌道追従が遅延 → 作業対象に衝突</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">AGV</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">LiDAR+カメラのSLAM計算中 → 緊急停止信号が処理されない → 人に衝突</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">四足歩行</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">地形認識の深層学習推論中 → 足先の力覚制御が途切れる → ふらついて転倒</td></tr></tbody></table></div>
+<h2 id="sec-9" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">階層型制御アーキテクチャの実例</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">実際の階層型制御アーキテクチャの例を挙げるとするとこんな感じとなります。
+いずれも現実世界で状況判断を伴う重い処理と、止めてはならない動作が分かれることを示します。</p>
+<h3 id="sec-10" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">例1: ドローン（PX4 + Raspberry Pi / NVIDIA Jetson）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">産業用・研究用ドローンで最も標準的な構成です。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">行っていること</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">上位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">Raspberry Pi 5 / Jetson</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">カメラ画像からの物体検出、GPS経路計画、SLAM、AIによる目標追跡</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">下位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Pixhawk（STM32マイコン、PX4ファームウェア）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1000HzでのモーターPID制御、姿勢安定化、緊急時の自動着陸、バッテリー監視</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">通信</strong>: MAVLink（シリアルまたはEthernet）</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位が「あの赤い標的を追いかけて」と目標速度を送信</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">下位が「1msごとにモーター出力を調整して姿勢を保つ」を独立に実行</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位がフリーズしても、下位は「ホバリング維持」または「自動着陸」を継続</li></ul>
+<h3 id="sec-11" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">例2: 産業用ロボットアーム（Fanuc / ABB / UR）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">工場の溶接・組み立てラインで使われる構成です。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">行っていること</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">上位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">産業用PC / 教示盒（タブレット）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">作業プログラムの実行、3Dビジョンによる部品位置認識、衝突回避の経路計画</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">下位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">各関節のサーボドライバ / 安全PLC</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">各関節の位置・速度・トルクのリアルタイム制御（通常1kHz〜8kHz）、緊急停止回路、過電流保護</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">通信</strong>: EtherCAT / CANopen</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位が「部品Aの穴にピンを差し込む軌道」を計算</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">下位が「各モーターを0.125ms周期で追従させ、外乱があれば即座に補償」</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">人が近づいた場合、下位の安全PLCが即座に電源遮断（上位の判断を待たない）</li></ul>
+<h3 id="sec-12" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">例3: 自動運転車（Tesla / Waymo / 一般車のADAS）</h3>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">行っていること</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">上位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">車載コンピュータ（x86/GPU）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">カメラ・LiDAR・レーダーの融合、周囲車両の行動予測、経路計画、深層学習推論</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">下位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">各車輪のESC（電子制御ブレーキ）、EPS（操舵）、ECU</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">ABS（アンチロックブレーキ）、横滑り防止、操舵角のフィードバック制御、衝突時のエアバッグ展開</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">通信</strong>: CANバス / Automotive Ethernet</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位が「前方30mで歩行者が横断しそうだから減速しろ」と指示</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">下位が「タイヤの滑りを監視しながら、10ms周期でブレーキ油圧を調整」</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位のソフトウェアがクラッシュしても、下位のABSは常に動作し続ける</li></ul>
+<h3 id="sec-13" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">例4: 自家用・研究用（Raspberry Pi 5 + Arduino / Teensy）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ユーザー様がこれから構築される可能性のある構成です。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">行っていること</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">上位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">Raspberry Pi 5</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">OpenCVによる物体検出、ROS2でのナビゲーション計画、SLAM、音声認識</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">下位</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Arduino Nano / Teensy 4.1 / STM32</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">モーターPWM出力、エンコーダ読み取り、IMUデータ取得、緊急停止スイッチ監視、PID制御</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">通信</strong>: USBシリアル / UART / I2C / ROS2（micro-ROS）</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位が「カメラで見つけた赤いボールの方向へ進め」と目標値を送信</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">下位が「IMUとエンコーダを見ながら、1msごとに左右モーターの回転数を調整」</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上位が画像処理で高負荷になっても、下位は「転倒しない・壁にぶつからない」を保証</li></ul>
+<h3 id="sec-14" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">4つの例の共通点</h3>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">上位（脳）</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">下位（脊髄・反射）</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">「何をするか」を決める</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">「どう動かすか」を実行する</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">100ms〜1s 単位の処理</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1ms〜10ms 単位の処理</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">重いAI・画像処理</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">軽いPID・安全監視</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">フリーズしても致命的ではない（復帰可能）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">フリーズは致命的（即座に安全動作へ）</td></tr></tbody></table></div>
+<h2 id="sec-15" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">計算機特徴</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">上位計算機と下位計算機を、<strong style="font-weight:700;">「脳」と「脊髄・反射神経」</strong> の比喩で整理します。</p>
+<h3 id="sec-16" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">上位計算機：「脳」</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">役割</strong>: 周囲の状況を理解し、「何をすべきか」を判断する</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">特徴</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">説明</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">処理内容</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">画像認識、SLAM、経路計画、AI推論、音声認識</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">許容遅延</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">数十〜数百ms 程度でも問題ない</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">OS</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">Linux（Ubuntu、Raspberry Pi OS）など、フル機能のOS</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">言語</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Python、C++、ROS2</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">弱点</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">GCや重い処理で一時的に応答が遅れることがある</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">代表的な計算機の例</strong>:</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">計算機</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">用途</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">特徴</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">NVIDIA Jetson Orin</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">自律移動ロボット、ドローン</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">GPU搭載、AI推論が高速</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">Raspberry Pi 5</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">教育・研究用ロボット</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">安価、Linux完備、カメラ接続が容易</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">x86 産業用PC</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">工場の産業ロボット</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">長期安定動作、EtherCAT等の産業用I/F</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">Raspberry Pi 4/5 + Coral TPU</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">エッジAI搭載ロボット</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">低消消費電力で軽量AI推論が可能</td></tr></tbody></table></div>
+<h3 id="sec-17" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">下位計算機：「脊髄・反射神経」</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">役割</strong>: 脳からの指示を受けて、体を正確かつ安全に動かす</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">特徴</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">説明</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">処理内容</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">モーターPID制御、センサー読み取り、緊急停止、安全監視</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">許容遅延</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">1ms〜10ms単位</strong>で必ず応答が必要</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">OS</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">リアルタイムOS（FreeRTOS等）またはベアメタル（OSなし）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">言語</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">C/C++（決定的な処理時間が保証できる）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">強み</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">上位がフリーズしても、安全動作を継続できる</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">代表的な計算機の例</strong>:</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">計算機</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">用途</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">特徴</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">STM32（F4/H7シリーズ）</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">産業ロボット、ドローンFC</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">リアルタイム性が高い、タイマーが豊富</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">Teensy 4.1</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">研究用ロボット、音響機器</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">600MHz、Arduino互換、GPIOが高速</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">Arduino Nano / Uno</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">教育・小型ロボット</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">安価、シンプル、入門向け</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">ESP32</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Wi-Fi/Bluetooth必要なロボット</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">無線通信と制御が1つで可能</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">Pixhawk（STM32F4）</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">ドローン専用FC</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">PX4ファームウェア対応、センサー統合済み</td></tr></tbody></table></div>
+<h3 id="sec-18" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">比喩で見た分担</h3>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">状況</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">上位（脳）</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">下位（脊髄）</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">ドローンが赤い標的を追う</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">「あの赤い物体を追跡せよ」と目標速度を計算</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">1msごとに4つのモーター回転数を調整し、姿勢を保つ</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">アームが部品を掴む</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">カメラで部品位置を認を認識し、掴む軌道を計算</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">各関節のモーターを0.1ms周期で追従させる</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">AGVが人を避ける</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">LiDARで人を検知し、回避経路を生成</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">即座にブレーキをかけ、衝突を物理的に防ぐ</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">四足歩行が坂を登る</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">カメラで地形を認認識し、歩行パターンを決定</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">各足の力覚を1000Hzで監視し、滑りを即座に補償</td></tr></tbody></table></div>
+<h3 id="sec-19" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">ユーザー様が構築しうる構成の例</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">現在の Raspberry Pi 5 を軸にした場合：</p>
+<pre style="margin:18px 0 24px;padding:16px 18px;border-radius:8px;background-color:#0f172a;color:#e2e8f0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;line-height:1.7;overflow-x:auto;-webkit-overflow-scrolling:touch;tab-size:4;"><code style="margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;white-space:pre;">┌─────────────────────────────────────┐
+│  Raspberry Pi 5（上位・脳）          │
+│  ・カメラ画像処理（OpenCV）          │
+│  ・SLAM / ナビゲーション計画         │
+│  ・ROS2 で経路生成                   │
+└──────────────┬──────────────────────┘
+               │ USB/UART
+┌──────────────▼──────────────────────┐
+│  Arduino / Teensy / STM32（下位・脊髄）│
+│  ・ICM-20948 から姿勢取得（EKF）     │
+│  ・モーターPWM出力（PID制御）        │
+│  ・緊急停止スイッチ監視              │
+│  ・バッテリー電圧監視               │
+└──────────────┬──────────────────────┘
+               │
+        [モータードライバ・サーボ]
+</code></pre>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">このように分けることで、Pi 5 が画像処理で高負荷になっても、<strong style="font-weight:700;">下位計算機が姿勢を保ち、転倒や暴走を防ぎます</strong>。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><img src="image/readme/1795829413192.png" alt="1795829413192" style="max-width:100%;height:auto;border-radius:8px;" loading="lazy"></p>
+<h2 id="sec-20" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">階層型制御アーキテクチャ研究</h2>
+<h3 id="sec-21" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">1. NIST（米国国立標準技術研究所）の階層型ロボット制御アーキテクチャ</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">1980年代から NIST はロボットの階層型制御システムの標準化を研究しています。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「複雑なタスクコマンドは階層の最上位に入り、次の下位レベルへの単純なプリミティブコマンドのシーケンスとして生成される。各レベルは、次の下位制御レベルへのサブルーチン呼び出しに分岐するために、入ってくるデータ（上位コマンドとセンサフィードバックの両方）を使用する」<a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication500-23.pdf" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">NIST SP 500-23</a></p></blockquote>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">要点</strong>: 上位が複雑なタスクを分解し、下位が単純な動作を実行する階層構造を標準化。</p>
+<h3 id="sec-22" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">2. マニピュレータの動的制御の階層化に関する研究（1988年）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">計測自動制御学会（SICE）の論文で、<strong style="font-weight:700;">マニピュレータの動的制御を上位と下位の2層に分ける手法</strong>を提案しています。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「この方法では、動的制御の計算が2つのレベルに分離される。上位レベルでは主に逆動力学と所望軌道が低サンプリング周波数で計算され、下位レベルではサーボ制御の計算が高サンプリング周波数で行われる」<a href="https://www.jstage.jst.go.jp/article/iscie1988/1/7/1_7_255/_pdf" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">SICE論文</a></p></blockquote>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">要点</strong>: 上位が「ゆっくり計算する逆動力学」、下位が「高速で実行するサーボ制御」を担当。</p>
+<h3 id="sec-23" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">3. Rodney Brooks の包摂アーキテクチャ（Subsumption Architecture、MIT、1986年）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">MIT の Brooks 教授が提唱した<strong style="font-weight:700;">階層型行動アーキテクチャ</strong>は、ロボット制御の歴史において最も影響力のある研究の一つです。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「能力レベル0のロボットを作り、徹底的にデバッグして、以降はこれを変更しない。次に能力レベル1の機能を作る。レベル0自体は、上位レベルからのフローを受けているかは気にせず稼働する。下位レイヤーが十分デバッグされていれば、上位レイヤーがなにがしかの理由でタイムリーに出力を上書きできなかったとしても、下位の出力がそのまま働くだけである」<a href="https://zenn.dev/zhidao/articles/f10fb1abd42e7d" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">Brooksの包摂アーキテクチャ解説</a></p></blockquote>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">レベル</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">能力</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">0</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">外部物体との接触回避（反射的）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">徘徊</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">2</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">視野内の物体観察（探索）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">3</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">地図作成と経路計画</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">4〜7</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">より高次の推論と行動計画</td></tr></tbody></table></div>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">要点</strong>: 下位レイヤーが独立して動作し、上位レイヤーは「上書き」する形で機能を追加する。</p>
+<h3 id="sec-24" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">4. 階層型ロバスト制御（日本ロボット学会誌）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">マニピュレータのロバスト制御を階層化した研究です。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「上位レベルループでは、線形化補償の入力、所望軌道、スイッチングゲインが低サンプリング周波数で計算される。下位レベルループでは、スイッチング入力が高サンプリング周波数で生成される」<a href="https://www.jstage.jst.go.jp/article/jrsj1983/8/5/8_5_563/_pdf/-char/ja" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">日本ロボット学会誌</a></p></blockquote>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">要点</strong>: ロバスト制御の計算負荷を上位に逃がし、下位で高速なスイッチング制御を実行。</p>
+<h3 id="sec-25" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">5. 倉庫物流用移動ロボットの2層制御システム（2024年）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">最近の研究例として、倉庫物流ロボットの制御システムアーキテクチャが提案されています。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「アーキテクチャは、計算負荷を高レベルコントローラと低レベルコントローラの間で分割する。高レベルコントローラはOuster OS0-32 LiDARに基づくSLAMアルゴリズムを用いたナビゲーションとグローバル経路計画を処理し、低レベルコントローラはカスケードPIDコントローラを介した精密モーター制御とRenishaw RESOLUTEアブソリュートエンコーダからのデータ処理を提供する」<a href="https://journals.rcsi.science/1991-6639/article/view/392117" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">倉庫物流ロボットの2層制御システム</a></p></blockquote>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">層</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">ハードウェア</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">処理内容</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">周期</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">上位</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">産業用PC</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">SLAM、グローバル経路計画</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">数十ms</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">下位</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">組み込みマイコン</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">カスケードPID、エンコーダ読み取り</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1ms以下</td></tr></tbody></table></div>
+<h3 id="sec-26" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">6. ロボットのための階層型深層強化学習（日本ロボット学会誌、2021年）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">近年の研究では、深層強化学習（DRL）自体を階層化するアプローチも登場しています。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「上位方策が状況に応じて離散な変数を出力し、下位方策がそれを実行する。なるべく多様な挙動が下位方策に組み込まれ、上位方策がそれを使い分ける」<a href="https://www.jstage.jst.go.jp/article/jrsj/39/7/39_39_613/_pdf/-char/ja" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">階層型深層強化学習</a></p></blockquote>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">要点</strong>: 強化学習においても、上位が「戦略選択」、下位が「動作実行」の階層構造が有効。</p>
+<h3 id="sec-27" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">7. オムロンの並列型行動アーキテクチャ研究（2025年）</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">オムロンも階層型アーキテクチャのミドルウェア開発を研究しています。</p>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;">「並列型行動アーキテクチャは、上位と下位の処理を独立かつ並列に実行し、上位処理が必要に応じて下位処理に対して作用する。そのため、下位処理による動作の実行を妨げず、システムの即応性を担保できる」<a href="https://www.omron.com/jp/ja/technology/omrontechnics/2025/OMT_Vol57_008JP.pdf" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">オムロンの並列型行動アーキテクチャ</a></p></blockquote>
+<h3 id="sec-28" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">研究例のまとめ</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">「階層型制御アーキテクチャ」は1980年代から一貫して研究されており、<a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication500-23.pdf" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">NIST</a>、<a href="https://zenn.dev/zhidao/articles/f10fb1abd42e7d" style="color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;">MIT</a>、日本の学会を中心に、マニピュレータ・移動ロボット・強化学習まで幅広い分野で実用化されています。共通の思想は「上位が計画・判断を、下位がリアルタイム実行を担当する」ことです。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">研究</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">年代</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">上位の役割</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">下位の役割</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">NIST 階層型制御</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">1980年代</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">タスク分解・計画</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">プリミティブ動作実行</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">Brooks 包摂アーキテクチャ</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1986年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">高次の行動計画</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">接触回避・徘徊（反射的）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">マニピュレータ動的制御の階層化</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">1988年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">逆動力学・軌道計算</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">サーボ制御</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">階層型ロバスト制御</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">1990年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">線形化補償・ゲイン計算</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">スイッチング制御</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">倉庫物流ロボット2層制御</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">2024年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">SLAM・グローバル経路計画</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">カスケードPID・エンコーダ処理</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;"><strong style="font-weight:700;">階層型深層強化学習</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">2021年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">上位方策（戦略選択）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">下位方策（動作実行）</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;"><strong style="font-weight:700;">オムロン並列型行動アーキテクチャ</strong></td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">2025年</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">行動計画・判断</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">動作実行・即応性担保</td></tr></tbody></table></div>
+<h2 id="sec-29" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">総括</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ロボット制御には「周囲を理解して判断する重い処理」と「体を正確に動かす高速処理」の2種類があります。同じ計算機で両方を処理すると、重い計算の影響でモーター制御の周期が乱れ、転倒や衝突といった重大な事故を引き起こします。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">そこで、計算機を<strong style="font-weight:700;">上位（脳）</strong> と<strong style="font-weight:700;">下位（脊髄）</strong> に分ける<strong style="font-weight:700;">階層型制御アーキテクチャ</strong>が標準的に使われます。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">上位計算機</strong>（NVIDIA Jetson、Raspberry Pi 5、x86 PC）：画像処理・SLAM・経路計画・AI推論など、重い判断を担当</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">下位計算機</strong>（STM32、Teensy、Arduino）：モーターPID制御・センサー読み取り・緊急停止など、1ms単位のリアルタイム制御を担当</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">両者はROS2やCAN、UARTなどで通信し、上位が目標値を出し、下位が独立して安全制御を実行</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">これにより、上位がフリーズしても下位が姿勢を保ち、安全性とリアルタイム性を両立できます。この考え方は1980年代のNIST研究や、MITのBrooksによる包摂アーキテクチャから一貫して研究され、現在のドローン・産業ロボット・自動運転車・研究用ロボットで広く実用化されています。</p>
+<h2 id="sec-30" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">関連記事</h2>
+<div data-role="related-articles" style="margin:0;padding:0;">
+<p style="margin:0 0 14px;font-size:13px;line-height:1.8;color:#475569;">この記事と内容が近い過去記事を、ブログ内の記事から自動で選びました。</p>
+<a href="https://yoshishinnze.hatenablog.com/entry/2025/11/24/102928" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">AI</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2025.11.24</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">協調学習の例題問題の環境をコツと合わせて解説<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">今日は先日扱った協調学習について、問題の定義、環境コードを実装してみました。 環境実装のコツと合わせて説明します。 協調学習の例題 強調学習の練習を行うために以下のような問題を考えてみました。 協調的な例題：フォークリフトによる倉庫管理…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2025/11/18/053506" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">AI</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2025.11.18</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">RL：マルチエージェントの強化学習<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">ランキング参加中GPT 強化学習の分野でもエージェントの学習が難しいマルチエージェント（Multi-Agent Reinforcement Learning：MARL）の強化学習法について調べました。 (そろそろ本腰を入れなくてはならな…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2025/10/09/043000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">AI</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2025.10.09</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">マルチエージェント通信トポロジについて<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">AI関係の話聞いていた時にマルチエージェント通信トポロジなるものが出てきて(!?)となりました。 マルチエージェントはLLMと強化学習でありますが、こんな言葉を聞いたことは初めてです。 ですが、よく使う言葉とのことでした。 内容を知るべ…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2026/07/19/043000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">AI</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2026.07.19</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">迷路問題を強化学習で解く(7)<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">先日迷路をTransformerモデルを用いて視覚情報からスタートからゴールまで移動することが、強化学習で可能であるということを確認しました。 次は迷路がランダムに変更するようなシチュエーションでも、スタートとゴールを画像を見ながらうま…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2026/05/19/043000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">AI</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2026.05.19</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">VLMの視覚幻覚を介入で抑制する手法<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">昨日のVLMの視覚幻覚について引用として提示した論文について内容を読んでみました。 本日は論文の要旨について説明の上、どのように使っていけるかについて検討してみます。 論文アブスト この論文（Treble Counterfactual…</p>
+</a>
+<p style="margin:12px 0 0;font-size:11.5px;line-height:1.65;color:#94a3b8;">※ 本文と過去記事のタイトル・概要の類似度による自動選定です。</p>
+</div>
+</div>
+
+<script>
+/*!
+ * hatena_interactive.js
+ * はてなブログの記事本文に貼り付ける、依存ライブラリなしの軽量インタラクション集。
+ *
+ * - 読了プログレスバー
+ * - 解答のクイズモード（ぼかし → クリックで開示、進捗カウンタ）
+ * - コードブロックのコピー
+ * - 目次のスムーズスクロール＋現在地ハイライト
+ * - 見出しクリックでリンクコピー
+ * - VXLAN カプセル化のミニクイズ
+ * - キーボードショートカット（Q / R / T / ?）
+ *
+ * 記事内のスクリプトが使えない場合は、はてなブログの
+ * 「デザイン > カスタマイズ > 記事下」などにこのファイルの中身を貼り付けてください。
+ */
+(function () {
+  "use strict";
+
+  var root = document.querySelector("[data-hatena-article]");
+  if (!root || root.getAttribute("data-enhanced") === "1") return;
+  root.setAttribute("data-enhanced", "1");
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (err) {}
+
+  var STORAGE_KEY = "hatena-quiz:" + location.pathname;
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function store(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (err) {}
+  }
+
+  function restore(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* トースト                                                           */
+  /* ------------------------------------------------------------------ */
+
+  var toastEl = null;
+  var toastTimer = null;
+
+  function toast(message) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      toastEl.style.cssText =
+        "position:fixed;left:50%;bottom:92px;z-index:10000;" +
+        "transform:translateX(-50%) translateY(10px);" +
+        "max-width:min(88vw,440px);padding:10px 18px;border-radius:999px;" +
+        "background:rgba(15,23,42,.94);color:#fff;font-size:13px;" +
+        "line-height:1.65;text-align:center;font-weight:600;" +
+        "box-shadow:0 10px 30px rgba(15,23,42,.32);opacity:0;" +
+        "pointer-events:none;transition:opacity .2s ease,transform .2s ease;" +
+        "font-family:inherit;";
+      document.body.appendChild(toastEl);
+    }
+
+    toastEl.textContent = message;
+    requestAnimationFrame(function () {
+      toastEl.style.opacity = "1";
+      toastEl.style.transform = "translateX(-50%) translateY(0)";
+    });
+
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.style.opacity = "0";
+      toastEl.style.transform = "translateX(-50%) translateY(10px)";
+    }, 2200);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* コピー                                                             */
+  /* ------------------------------------------------------------------ */
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.cssText =
+        "position:fixed;top:-1000px;left:-1000px;opacity:0;";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        var ok = document.execCommand("copy");
+        area.remove();
+        ok ? resolve() : reject(new Error("copy failed"));
+      } catch (err) {
+        area.remove();
+        reject(err);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 紙吹雪（小さい祝福）                                               */
+  /* ------------------------------------------------------------------ */
+
+  function burst(x, y, count) {
+    if (reduceMotion) return;
+
+    var colors = [
+      "#2563eb",
+      "#22d3ee",
+      "#10b981",
+      "#f59e0b",
+      "#ef4444",
+      "#8b5cf6",
+    ];
+    var layer = document.createElement("div");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText =
+      "position:fixed;inset:0;z-index:10001;overflow:hidden;" +
+      "pointer-events:none;";
+    document.body.appendChild(layer);
+
+    for (var i = 0; i < (count || 32); i++) {
+      var piece = document.createElement("span");
+      var size = 6 + Math.random() * 7;
+      piece.style.cssText =
+        "position:absolute;left:" +
+        x +
+        "px;top:" +
+        y +
+        "px;width:" +
+        size +
+        "px;height:" +
+        size * 0.55 +
+        "px;border-radius:2px;background:" +
+        colors[i % colors.length] +
+        ";opacity:1;will-change:transform,opacity;";
+      layer.appendChild(piece);
+
+      var angle = Math.random() * Math.PI * 2;
+      var distance = 80 + Math.random() * 230;
+      var dx = Math.cos(angle) * distance;
+      var dy = Math.sin(angle) * distance + 130;
+      var spin = Math.random() * 720 - 360;
+
+      var animation = piece.animate(
+        [
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          {
+            transform:
+              "translate(" + dx + "px," + dy + "px) rotate(" + spin + "deg)",
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 1100 + Math.random() * 700,
+          easing: "cubic-bezier(.2,.7,.3,1)",
+          fill: "forwards",
+        }
+      );
+      animation.onfinish = function () {
+        this.cancel();
+      };
+    }
+
+    window.setTimeout(function () {
+      layer.remove();
+    }, 2400);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 読了プログレスバー                                                 */
+  /* ------------------------------------------------------------------ */
+
+  var progressBar = document.createElement("div");
+  progressBar.setAttribute("aria-hidden", "true");
+  progressBar.style.cssText =
+    "position:fixed;top:0;left:0;height:3px;width:0%;z-index:9999;" +
+    "background:linear-gradient(90deg,#1e3a8a,#3b82f6,#22d3ee);" +
+    "box-shadow:0 0 8px rgba(59,130,246,.6);pointer-events:none;" +
+    "transition:width .08s linear;";
+  document.body.appendChild(progressBar);
+
+  function updateProgress() {
+    var rect = root.getBoundingClientRect();
+    var total = rect.height - window.innerHeight;
+    var scrolled = -rect.top;
+    var ratio = total > 0 ? scrolled / total : 1;
+    progressBar.style.width = clamp(ratio, 0, 1) * 100 + "%";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* フローティング操作パネル                                           */
+  /* ------------------------------------------------------------------ */
+
+  var panel = document.createElement("div");
+  panel.setAttribute("data-role", "controls");
+  panel.style.cssText =
+    "position:fixed;right:14px;bottom:16px;z-index:9998;display:flex;" +
+    "flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;" +
+    "max-width:calc(100vw - 28px);padding:7px;border-radius:18px;" +
+    "background:rgba(255,255,255,.94);border:1px solid #dbeafe;" +
+    "box-shadow:0 12px 32px rgba(15,23,42,.18);font-family:inherit;";
+  document.body.appendChild(panel);
+
+  var BUTTON_STYLE =
+    "appearance:none;border:0;border-radius:999px;padding:7px 12px;" +
+    "font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;" +
+    "background:#eff6ff;color:#1e40af;font-family:inherit;" +
+    "white-space:nowrap;transition:background .15s ease,color .15s ease," +
+    "transform .12s ease;";
+
+  function makeButton(label, title) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (title) button.title = title;
+    button.style.cssText = BUTTON_STYLE;
+    button.addEventListener("mouseenter", function () {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      button.style.background = "#dbeafe";
+    });
+    button.addEventListener("mouseleave", function () {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      button.style.background = "#eff6ff";
+    });
+    button.addEventListener("pointerdown", function () {
+      button.style.transform = "scale(.96)";
+    });
+    button.addEventListener("pointerup", function () {
+      button.style.transform = "";
+    });
+    button.addEventListener("pointerleave", function () {
+      button.style.transform = "";
+    });
+    panel.appendChild(button);
+    return button;
+  }
+
+  var quizButton = makeButton("クイズ", "解答を隠して自習モードにする（Q）");
+  var revealButton = makeButton("全表示", "解答をすべて表示する（R）");
+  revealButton.style.display = "none";
+  var counter = document.createElement("span");
+  counter.setAttribute("aria-live", "polite");
+  counter.style.cssText =
+    "padding:0 4px;font-size:12px;font-weight:700;color:#64748b;" +
+    "font-variant-numeric:tabular-nums;display:none;";
+  panel.appendChild(counter);
+
+  var topButton = makeButton("↑", "ページの先頭へ（T）");
+
+  /* ------------------------------------------------------------------ */
+  /* クイズモード                                                       */
+  /* ------------------------------------------------------------------ */
+
+  var answers = Array.prototype.slice.call(
+    root.querySelectorAll('p[data-answer="1"]')
+  );
+  if (!answers.length) {
+    answers = Array.prototype.slice.call(root.querySelectorAll("p")).filter(
+      function (p) {
+        return p.textContent.replace(/^\s+/, "").indexOf("解答：") === 0;
+      }
+    );
+    answers.forEach(function (p) {
+      p.setAttribute("data-answer", "1");
+    });
+  }
+
+  var total = answers.length;
+  var revealed = 0;
+  var quizOn = false;
+  var celebrated = false;
+
+  answers.forEach(function (p, index) {
+    p.setAttribute("data-revealed", "0");
+
+    p.addEventListener("click", function () {
+      if (!quizOn) return;
+      revealAnswer(p);
+    });
+
+    p.addEventListener("keydown", function (event) {
+      if (!quizOn) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        revealAnswer(p);
+      }
+    });
+
+    if (index === 0) {
+      p.setAttribute("data-first-answer", "1");
+    }
+  });
+
+  function updateCounter() {
+    counter.textContent = revealed + " / " + total;
+    if (revealed === total && total > 0) {
+      counter.style.color = "#047857";
+    } else {
+      counter.style.color = "#64748b";
+    }
+  }
+
+  function blurAnswer(p) {
+    p.style.filter = "blur(5px)";
+    p.style.cursor = "zoom-in";
+    p.style.userSelect = "none";
+    p.style.transition = "filter .25s ease";
+    p.style.outline = "1px dashed rgba(16,185,129,.45)";
+    p.style.outlineOffset = "2px";
+    p.setAttribute("aria-label", "解答を表示（クリックまたは Enter）");
+  }
+
+  function unblurAnswer(p) {
+    p.style.filter = "";
+    p.style.cursor = "";
+    p.style.userSelect = "";
+    p.style.outline = "";
+    p.style.outlineOffset = "";
+  }
+
+  function revealAnswer(p) {
+    if (p.getAttribute("data-revealed") === "1") return;
+    p.setAttribute("data-revealed", "1");
+    p.style.filter = "none";
+    p.style.cursor = "pointer";
+    p.style.userSelect = "";
+    p.style.outline = "";
+    p.style.outlineOffset = "";
+    p.setAttribute("aria-label", "解答を表示しました");
+    revealed += 1;
+    updateCounter();
+
+    if (!reduceMotion) {
+      p.animate(
+        [
+          { boxShadow: "0 0 0 0 rgba(16,185,129,.55)" },
+          { boxShadow: "0 0 0 10px rgba(16,185,129,0)" },
+        ],
+        { duration: 620, easing: "ease-out" }
+      );
+    }
+
+    if (quizOn && total > 0 && revealed === total && !celebrated) {
+      celebrated = true;
+      toast("全 " + total + " 問、解答を表示しました。おつかれさまでした！");
+      burst(window.innerWidth / 2, window.innerHeight * 0.36, 40);
+    }
+  }
+
+  function setQuiz(enabled, silent) {
+    quizOn = enabled;
+    celebrated = false;
+
+    quizButton.setAttribute("aria-pressed", enabled ? "true" : "false");
+    quizButton.textContent = enabled ? "クイズ中" : "クイズ";
+    quizButton.style.background = enabled ? "#1e3a8a" : "#eff6ff";
+    quizButton.style.color = enabled ? "#ffffff" : "#1e40af";
+    quizButton.style.boxShadow = enabled
+      ? "0 3px 10px rgba(30,58,138,.32)"
+      : "";
+
+    revealButton.style.display = enabled ? "" : "none";
+    counter.style.display = enabled ? "" : "none";
+
+    revealed = 0;
+    celebrated = false;
+
+    answers.forEach(function (p) {
+      p.setAttribute("data-revealed", "0");
+      if (enabled) {
+        p.setAttribute("tabindex", "0");
+        p.setAttribute("role", "button");
+        blurAnswer(p);
+      } else {
+        p.removeAttribute("tabindex");
+        p.removeAttribute("role");
+        p.removeAttribute("aria-label");
+        unblurAnswer(p);
+      }
+    });
+
+    updateCounter();
+    store(STORAGE_KEY, enabled ? "1" : "0");
+
+    if (enabled && !silent) {
+      toast("クイズモード：解答はクリックで表示（Q で解除）");
+    }
+  }
+
+  quizButton.addEventListener("click", function () {
+    setQuiz(!quizOn);
+  });
+
+  revealButton.addEventListener("click", function () {
+    if (!quizOn) return;
+    answers.forEach(revealAnswer);
+  });
+
+  topButton.addEventListener("click", function () {
+    window.scrollTo({
+      top: 0,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  });
+
+  if (total > 0 && restore(STORAGE_KEY) === "1") {
+    setQuiz(true, true);
+  } else if (total === 0) {
+    quizButton.style.display = "none";
+    revealButton.style.display = "none";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* コードブロックのコピー                                             */
+  /* ------------------------------------------------------------------ */
+
+  Array.prototype.forEach.call(root.querySelectorAll("pre"), function (pre) {
+    var wrapper = document.createElement("div");
+    wrapper.style.cssText = "position:relative;margin:18px 0 24px;";
+    pre.style.margin = "0";
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "コピー";
+    button.title = "このコードをコピー";
+    button.style.cssText =
+      "position:absolute;top:8px;right:8px;z-index:2;appearance:none;" +
+      "border:1px solid rgba(148,163,184,.55);border-radius:6px;" +
+      "padding:4px 10px;font-family:inherit;font-size:11.5px;" +
+      "font-weight:700;line-height:1.5;cursor:pointer;" +
+      "color:#e2e8f0;background:rgba(15,23,42,.72);" +
+      "transition:background .15s ease,color .15s ease;";
+    wrapper.appendChild(button);
+
+    button.addEventListener("click", function () {
+      copyText(pre.innerText)
+        .then(function () {
+          button.textContent = "コピー済み";
+          button.style.background = "#10b981";
+          button.style.borderColor = "#10b981";
+          button.style.color = "#ffffff";
+          window.setTimeout(function () {
+            button.textContent = "コピー";
+            button.style.background = "rgba(15,23,42,.72)";
+            button.style.borderColor = "rgba(148,163,184,.55)";
+            button.style.color = "#e2e8f0";
+          }, 1600);
+        })
+        .catch(function () {
+          toast("コピーできませんでした。手動で選択してください。");
+        });
+    });
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 目次：スムーズスクロール＋現在地ハイライト                         */
+  /* ------------------------------------------------------------------ */
+
+  // 環境によって id が落ちても、目次リンクが動くように補完する
+  Array.prototype.forEach.call(
+    root.querySelectorAll("h2,h3,h4"),
+    function (heading, index) {
+      if (!heading.id) {
+        heading.id = "sec-" + (index + 1);
+      }
+    }
+  );
+
+  var toc = root.querySelector('[aria-label="目次"]');
+  var tocLinks = toc
+    ? Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'))
+    : [];
+
+  tocLinks.forEach(function (link) {
+    link.style.padding = "1px 4px";
+    link.style.margin = "0 -4px";
+    link.style.borderRadius = "4px";
+    link.style.transition = "background .15s ease,color .15s ease";
+
+    link.addEventListener("click", function (event) {
+      var id = link.getAttribute("href").slice(1);
+      var target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#" + id);
+      }
+    });
+  });
+
+  var activeLink = null;
+
+  function updateActiveToc() {
+    if (!tocLinks.length) return;
+
+    var line = window.scrollY + 140;
+    var current = null;
+
+    tocLinks.forEach(function (link) {
+      var id = link.getAttribute("href").slice(1);
+      var heading = document.getElementById(id);
+      if (!heading) return;
+      if (heading.getBoundingClientRect().top + window.scrollY <= line) {
+        current = link;
+      }
+    });
+
+    if (current === activeLink) return;
+
+    if (activeLink) {
+      activeLink.style.background = "";
+      activeLink.style.color = "";
+      activeLink.style.fontWeight = "";
+    }
+
+    activeLink = current;
+
+    if (activeLink) {
+      activeLink.style.background = "#dbeafe";
+      activeLink.style.color = "#1e3a8a";
+      activeLink.style.fontWeight = "700";
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 見出しクリックでリンクをコピー                                     */
+  /* ------------------------------------------------------------------ */
+
+  Array.prototype.forEach.call(
+    root.querySelectorAll("h2[id],h3[id],h4[id]"),
+    function (heading) {
+      heading.style.cursor = "pointer";
+      heading.title = "クリックでこの見出しの URL をコピー";
+
+      heading.addEventListener("click", function () {
+        var selected = window.getSelection
+          ? String(window.getSelection())
+          : "";
+        if (selected.length > 0) return;
+
+        var url =
+          location.origin +
+          location.pathname +
+          location.search +
+          "#" +
+          heading.id;
+
+        copyText(url)
+          .then(function () {
+            toast("見出しリンクをコピーしました");
+          })
+          .catch(function () {
+            toast("コピーできませんでした");
+          });
+      });
+    }
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* VXLAN カプセル化ミニクイズ                                         */
+  /* ------------------------------------------------------------------ */
+
+  (function initPuzzle() {
+    var box = root.querySelector('[data-widget="vxlan-puzzle"]');
+    if (!box) return;
+
+    var chips = Array.prototype.slice.call(
+      box.querySelectorAll("[data-order]")
+    );
+    var slotRow = box.querySelector('[data-role="slots"]');
+    var status = box.querySelector('[data-role="status"]');
+    var resetButton = box.querySelector('[data-role="reset"]');
+    var hintButton = box.querySelector('[data-role="hint"]');
+    var hintText = box.querySelector('[data-role="hint-text"]');
+    if (!chips.length || !slotRow) return;
+
+    var picked = [];
+    var checked = false;
+
+    function chipBaseStyle(chip) {
+      chip.disabled = false;
+      chip.style.opacity = "";
+      chip.style.cursor = "pointer";
+      chip.style.transform = "";
+      chip.style.background = "#ffffff";
+      chip.style.color = "#1e3a8a";
+    }
+
+    function render() {
+      slotRow.innerHTML = "";
+
+      for (var i = 0; i < 4; i++) {
+        var slot = document.createElement("span");
+        slot.style.cssText =
+          "display:inline-flex;align-items:center;justify-content:center;" +
+          "min-width:92px;min-height:36px;padding:6px 10px;" +
+          "border-radius:8px;border:1px dashed #93c5fd;" +
+          "background:#f8fafc;color:#1e3a8a;font-size:12px;" +
+          "font-weight:700;text-align:center;line-height:1.35;" +
+          "transition:background .15s ease,border-color .15s ease;";
+
+        var chip = picked[i];
+
+        if (chip) {
+          slot.textContent = chip.textContent;
+
+          if (checked) {
+            var good = Number(chip.getAttribute("data-order")) === i + 1;
+            slot.style.borderStyle = "solid";
+            slot.style.borderColor = good ? "#10b981" : "#ef4444";
+            slot.style.background = good ? "#ecfdf5" : "#fef2f2";
+            slot.style.color = good ? "#065f46" : "#991b1b";
+          } else {
+            slot.style.borderStyle = "solid";
+            slot.style.borderColor = "#60a5fa";
+            slot.style.background = "#dbeafe";
+          }
+        } else {
+          slot.textContent = "？";
+        }
+
+        slotRow.appendChild(slot);
+
+        if (i < 3) {
+          var arrow = document.createElement("span");
+          arrow.textContent = "→";
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.style.cssText =
+            "color:#93c5fd;font-size:12px;font-weight:700;";
+          slotRow.appendChild(arrow);
+        }
+      }
+    }
+
+    function check() {
+      checked = true;
+      var ok = picked.every(function (chip, index) {
+        return Number(chip.getAttribute("data-order")) === index + 1;
+      });
+
+      render();
+
+      if (ok) {
+        status.textContent =
+          "正解！外側から IPv4 → UDP → VXLAN → イーサネットフレームの順です。";
+        status.style.color = "#047857";
+        chips.forEach(function (chip) {
+          chip.disabled = true;
+          chip.style.cursor = "default";
+        });
+        var rect = box.getBoundingClientRect();
+        burst(rect.left + rect.width / 2, rect.top + 40, 18);
+      } else {
+        status.textContent =
+          "おしい！外側（トンネルの入口）から順番に選び直してみましょう。";
+        status.style.color = "#b91c1c";
+      }
+    }
+
+    chips.forEach(function (chip) {
+      chipBaseStyle(chip);
+
+      chip.addEventListener("click", function () {
+        if (chip.disabled || picked.length >= 4) return;
+
+        picked.push(chip);
+        chip.disabled = true;
+        chip.style.opacity = ".35";
+        chip.style.cursor = "default";
+        chip.style.transform = "scale(.97)";
+        chip.style.background = "#e2e8f0";
+        chip.style.color = "#64748b";
+
+        checked = false;
+        status.textContent = "";
+        render();
+
+        if (picked.length === 4) check();
+      });
+    });
+
+    if (resetButton) {
+      resetButton.addEventListener("click", function () {
+        picked = [];
+        checked = false;
+        status.textContent = "";
+        chips.forEach(chipBaseStyle);
+        render();
+      });
+    }
+
+    if (hintButton && hintText) {
+      hintButton.addEventListener("click", function () {
+        var shown = hintText.style.display !== "none";
+        hintText.style.display = shown ? "none" : "";
+        hintButton.textContent = shown ? "ヒント" : "ヒントを隠す";
+      });
+    }
+
+    render();
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* 関連記事カード                                                     */
+  /* ------------------------------------------------------------------ */
+
+  (function setupRelatedCards() {
+    var cards = root.querySelectorAll("[data-related-card]");
+    if (!cards.length) return;
+
+    function activate(card) {
+      if (!reduceMotion) {
+        card.style.transform = "translateY(-2px)";
+      }
+      card.style.boxShadow = "0 10px 24px rgba(30,58,138,.16)";
+      card.style.backgroundColor = "#f8fbff";
+    }
+
+    function deactivate(card) {
+      card.style.transform = "";
+      card.style.boxShadow = "";
+      card.style.backgroundColor = "";
+    }
+
+    Array.prototype.forEach.call(cards, function (card) {
+      card.addEventListener("mouseenter", function () {
+        activate(card);
+      });
+      card.addEventListener("mouseleave", function () {
+        deactivate(card);
+      });
+      card.addEventListener("focus", function () {
+        activate(card);
+      });
+      card.addEventListener("blur", function () {
+        deactivate(card);
+      });
+    });
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* キーボードショートカット                                           */
+  /* ------------------------------------------------------------------ */
+
+  document.addEventListener("keydown", function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    var target = event.target;
+    if (
+      target &&
+      (target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    ) {
+      return;
+    }
+
+    var key = event.key.toLowerCase();
+
+    if (key === "q" || key === "Q") {
+      if (total === 0) return;
+      event.preventDefault();
+      setQuiz(!quizOn);
+    } else if (key === "r") {
+      if (!quizOn) return;
+      event.preventDefault();
+      answers.forEach(revealAnswer);
+    } else if (key === "t") {
+      event.preventDefault();
+      window.scrollTo({
+        top: 0,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    } else if (event.key === "?") {
+      event.preventDefault();
+      toast("Q: クイズ切替 / R: 解答を全表示 / T: 先頭へ / 見出しクリック: リンクをコピー");
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* スクロールイベント                                                 */
+  /* ------------------------------------------------------------------ */
+
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      updateProgress();
+      updateActiveToc();
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+})();
+</script>
+
+</main>
+<script>
+// ローカルプレビューでは、はてなの tex 記法を MathJax の `$` / `$$` に
+// 置き換えて表示する（はてなブログ側では変換不要）。
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']]
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>
