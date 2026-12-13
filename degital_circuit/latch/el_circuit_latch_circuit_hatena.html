@@ -1,0 +1,1765 @@
+<!-- ============================================================
+     はてなブログ「HTML編集」モード用の記事本文
+     生成元: el_circuit_latch_circuit.md
+     記事タイトルははてなブログ側のタイトル欄に設定してください
+     インタラクションが動かない場合は、末尾のスクリプト部分を
+     「デザイン > カスタマイズ > 記事下」へ移動してください
+     ============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+
+<div data-hatena-article="1" style="font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans','BIZ UDPGothic',Meiryo,sans-serif;font-size:16px;line-height:1.9;color:#1f2937;letter-spacing:.01em;overflow-wrap:break-word;word-wrap:break-word;">
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">実物制御を行うようになってから電子回路が沢山出てきます。
+特に信号回路が関係するものが多いのですが、一から回路を組むことはありません。
+動作が分かっていれば十分見ることが出来ます。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">そういう意図で、よく出てきて、機能を知っておくと便利な回路の例として <code style="padding:2px 6px;border-radius:4px;background-color:#eef2ff;color:#3730a3;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:.88em;">ラッチ回路</code> と呼ばれるものがあります。</p>
+<div role="navigation" aria-label="目次" style="margin:0 0 32px;padding:18px 22px;border:1px solid #dbeafe;border-radius:10px;background-color:#f8fafc;font-size:14px;line-height:1.75;">
+<div style="margin:0 0 10px;padding-left:10px;border-left:4px solid #2563eb;font-size:15px;font-weight:700;color:#1e3a8a;letter-spacing:.04em;">目次</div>
+<ol style="margin:0;padding-left:1.4em;list-style:decimal;">
+<li style="margin:4px 0;"><a href="#sec-1" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">ラッチ回路とは</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-2" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">ラッチ回路の役割</a></li>
+<li style="margin:4px 0;"><a href="#sec-3" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">ラッチ回路の特徴</a></li>
+<li style="margin:4px 0;"><a href="#sec-4" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">主な種類</a></li>
+<li style="margin:4px 0;"><a href="#sec-5" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">フリップフロップとの違い</a></li>
+<li style="margin:4px 0;"><a href="#sec-6" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">イメージとしての例</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-7" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">動作原因</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-8" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">基本概念</a></li>
+<li style="margin:4px 0;"><a href="#sec-9" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">まず、日常の例えで理解する</a></li>
+<li style="margin:4px 0;"><a href="#sec-10" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">実際の仕組み：NAND型SRラッチをステップで追う</a></li>
+<li style="margin:4px 0;"><a href="#sec-15" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">混同しやすいポイント</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-16" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">具体的用途</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-17" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">核心：なぜラッチを選ぶのか</a></li>
+<li style="margin:4px 0;"><a href="#sec-18" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">具体的な用途</a></li>
+<li style="margin:4px 0;"><a href="#sec-19" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">フリップフロップとの使い分け</a></li>
+<li style="margin:4px 0;"><a href="#sec-20" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">イメージで言うと</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-21" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">総括</a></li>
+<ul style="margin:4px 0 8px;padding-left:1.15em;list-style:circle;">
+<li style="margin:4px 0;"><a href="#sec-22" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">ラッチ回路とは</a></li>
+<li style="margin:4px 0;"><a href="#sec-23" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">動作の核心</a></li>
+<li style="margin:4px 0;"><a href="#sec-24" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">主な種類</a></li>
+<li style="margin:4px 0;"><a href="#sec-25" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">なぜ使うのか</a></li>
+<li style="margin:4px 0;"><a href="#sec-26" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">フリップフロップとの違い</a></li>
+<li style="margin:4px 0;"><a href="#sec-27" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">一言で覚えると</a></li>
+</ul>
+<li style="margin:4px 0;"><a href="#sec-28" style="color:#1e40af;text-decoration:none;border-bottom:1px dotted #93c5fd;">関連記事</a></li>
+</ol>
+</div>
+<h2 id="sec-1" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">ラッチ回路とは</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路（Latch）とは、<strong style="font-weight:700;">1ビットのデジタル情報（0または1）を記憶・保持できる、最も基本的な記憶回路</strong>です。</p>
+<h3 id="sec-2" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">ラッチ回路の役割</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">デジタル回路の世界には、大きく分けて2種類の回路があります。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">組み合わせ回路</strong>: 入力の組み合わせだけで出力が決まる（例：ANDゲート、加算器）</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">順序回路</strong>: 過去の状態（記憶）も含めて出力が決まる</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路は、この<strong style="font-weight:700;">順序回路の最も基本的な構成要素</strong>です。スイッチのON/OFFのような一瞬の信号を、「記憶」として保持し続けることができます。</p>
+<h3 id="sec-3" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">ラッチ回路の特徴</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路の最大の特徴は、<strong style="font-weight:700;">「レベルトリガ」で動作する</strong>ことです。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">イネーブル信号（ゲート信号やクロック信号）がアクティブなレベル（例：High）になっている間は、入力の変化がそのまま出力に反映されます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">イネーブル信号が非アクティブになると、その瞬間の入力値を保持し続けます。</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">この「イネーブル中は入力がそのまま通り抜ける」性質から、Dラッチのようなタイプは<strong style="font-weight:700;">透明ラッチ（Transparent Latch）</strong> とも呼ばれます。</p>
+<h3 id="sec-4" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">主な種類</h3>
+<ol style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><p style="margin:0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">SRラッチ</strong></p>
+<ul style="margin:.35em 0 .5em;padding-left:1.3em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">Set（セット）とReset（リセット）の2つの入力を持ちます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">Sを有効にするとQ=1に、Rを有効にするとQ=0になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">両方を同時に有効にすると、動作が不定になる「禁止状態」があります。</li></ul></li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><p style="margin:0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">Dラッチ</strong></p>
+<ul style="margin:.35em 0 .5em;padding-left:1.3em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">Data（D）とEnable（E）の2つの入力を持ちます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">SRラッチの禁止状態を解消した改良型です。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">E=1の間はDの値がそのままQに出力され、E=0になるとその瞬間の値を保持します。</li></ul></li></ol>
+<h3 id="sec-5" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">フリップフロップとの違い</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路とよく比較されるのがフリップフロップです。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">ラッチ回路</strong>: イネーブル信号の<strong style="font-weight:700;">レベル</strong>（HighまたはLowの間）で動作</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">フリップフロップ</strong>: クロックの<strong style="font-weight:700;">立ち上がりや立ち下がりのエッジ</strong>という瞬間だけで動作</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">フリップフロップの方が、正確なタイミングでデータを取り込めるため、現代の同期デジタル回路ではフリップフロップがより広く使われています。ただし、ラッチ回路は回路規模が小さく消費電力も低いことがあるため、特定の用途では今も使われています。</p>
+<h3 id="sec-6" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">イメージとしての例</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路を日常のものに例えると、<strong style="font-weight:700;">「押しボタン式の水道の蛇口」</strong> のようなものです。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">ボタンを押している間（イネーブル中）は、ハンドルの動き（入力）がそのまま水の出方（出力）に反映されます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">ボタンを離した瞬間に、その時のハンドルの位置が「固定」され、それ以降はその状態を保持し続けます。</li></ul>
+<h2 id="sec-7" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">動作原因</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路の動作原理を、できるだけ直感的に説明します。</p>
+<h3 id="sec-8" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">基本概念</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路とは、<strong style="font-weight:700;">「入力を取り込む扉が開いている間は中身が外から見えるが、扉が閉まるとその瞬間の中身が固定されて記憶される」</strong> 仕組みです。</p>
+<h3 id="sec-9" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">まず、日常の例えで理解する</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路を <strong style="font-weight:700;">「写真のシャッター」</strong> に例えてみます。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">シャッターボタンを<strong style="font-weight:700;">押している間</strong>（イネーブル中）は、レンズに映る景色（入力）がそのままファインダーに映ります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">シャッターボタンを<strong style="font-weight:700;">離した瞬間</strong>（イネーブルがオフになった瞬間）に、その景色が「撮影」され、写真として固定されます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">その後、景色が変わっても、撮影された写真の内容は変わりません。</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">この「押している間は景色がそのまま見える」性質が、ラッチ回路の<strong style="font-weight:700;">「透明性」</strong>です。</p>
+<h3 id="sec-10" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">実際の仕組み：NAND型SRラッチをステップで追う</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路の中で最も基本的な「SRラッチ」を見ていきます。これは2つのNANDゲートを「相互接続」したものです。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><img src="image.png" alt="alt text" style="max-width:100%;height:auto;border-radius:8px;" loading="lazy"></p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ポイントは、<strong style="font-weight:700;">上のNANDの出力が下のNANDの入力に、下のNANDの出力が上のNANDの入力に戻っている</strong>ことです。この「ループ」が記憶の秘密です。</p>
+<h4 id="sec-11" style="margin:28px 0 12px;padding:2px 0 2px 11px;border-left:5px solid #3b82f6;color:#0f172a;font-size:16.5px;line-height:1.6;font-weight:700;scroll-margin-top:80px;">状態1：セット（Qを1にする）</h4>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">S̄を0に、R̄を1にします（NAND型は低アクティブなので、0が有効です）。</p>
+<ol style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上のNANDゲートの入力は「S̄=0」と「下からの帰還」。NANDは<strong style="font-weight:700;">入力に0があれば出力は必ず1</strong>になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">なので、上のNANDの出力Qは<strong style="font-weight:700;">1</strong>になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">このQ=1が下のNANDの入力に入ります。下のNANDの入力は「R̄=1」と「Q=1」。NANDは「入力が全部1なら出力は0」なので、Q̄は<strong style="font-weight:700;">0</strong>になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">このQ̄=0が上のNANDの入力に戻ります。上のNANDの入力は「S̄=0」と「Q̄=0」。S̄がすでに0なので、Qは引き続き<strong style="font-weight:700;">1</strong>のままです。</li></ol>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果：Q=1、Q̄=0 に安定します。</strong> これが「セット状態」です。</p>
+<h4 id="sec-12" style="margin:28px 0 12px;padding:2px 0 2px 11px;border-left:5px solid #3b82f6;color:#0f172a;font-size:16.5px;line-height:1.6;font-weight:700;scroll-margin-top:80px;">状態2：リセット（Qを0にする）</h4>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">S̄を1に、R̄を0にします。</p>
+<ol style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">下のNANDゲートの入力にR̄=0が入るので、下のNANDの出力Q̄は<strong style="font-weight:700;">1</strong>になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">上のNANDの入力は「S̄=1」と「Q̄=1」。両方1なので、Qは<strong style="font-weight:700;">0</strong>になります。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">Q=0が下のNANDに戻りますが、R̄=0なのでQ̄は引き続き<strong style="font-weight:700;">1</strong>のままです。</li></ol>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果：Q=0、Q̄=1 に安定します。</strong> これが「リセット状態」です。</p>
+<h4 id="sec-13" style="margin:28px 0 12px;padding:2px 0 2px 11px;border-left:5px solid #3b82f6;color:#0f172a;font-size:16.5px;line-height:1.6;font-weight:700;scroll-margin-top:80px;">状態3：ホールド（記憶を保持する）</h4>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">S̄=1、R̄=1（両方無効）にします。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">このとき、上のNANDは「S̄=1」と「Q̄（下からの帰還）」、下のNANDは「R̄=1」と「Q（上からの帰還）」を入力に受けます。</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">もしQが1なら、下のNANDは「R̄=1」と「Q=1」なのでQ̄=0。Q̄=0が上のNANDに入ると、上のNANDは「S̄=1」と「Q̄=0」なのでQ=1。<strong style="font-weight:700;">Q=1が自分自身を維持します。</strong></li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">もしQが0なら、上のNANDは「S̄=1」と「Q̄=1」なのでQ=0。Q=0が下のNANDに入ると、下のNANDは「R̄=1」と「Q=0」なのでQ̄=1。<strong style="font-weight:700;">Q=0が自分自身を維持します。</strong></li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">結果：どちらの状態でも、自分自身を再生し続ける「自己保持ループ」が完成します。</strong> これが記憶の原理です。</p>
+<h4 id="sec-14" style="margin:28px 0 12px;padding:2px 0 2px 11px;border-left:5px solid #3b82f6;color:#0f172a;font-size:16.5px;line-height:1.6;font-weight:700;scroll-margin-top:80px;">状態4：禁止状態（注意が必要）</h4>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">S̄=0、R̄=0（両方有効）にすると、両方のNANDゲートの入力に0が入るので、QもQ̄も<strong style="font-weight:700;">両方1</strong>になります。本来QとQ̄は逆の値でなければならないので、これは「禁止状態」です。</p>
+<h3 id="sec-15" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">混同しやすいポイント</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路とフリップフロップはよく混同されますが、決定的な違いは<strong style="font-weight:700;">「いつ入力を取り込むか」</strong>です。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">ラッチ</strong>: イネーブル信号がHigh（またはLow）になっている<strong style="font-weight:700;">「間ずっと」</strong>入力を取り込む</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">フリップフロップ</strong>: クロックの<strong style="font-weight:700;">「立ち上がりの瞬間だけ」</strong>入力を取り込む</li></ul>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチは「扉を開けている間、外から中が見える」透明な箱。フリップフロップは「シャッターを押した瞬間だけ撮影する」カメラ、とイメージできます。</p>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-light: #f1f5f9;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --accent: #059669;
+  --accent-dim: rgba(5, 150, 105, 0.12);
+  --danger: #dc2626;
+  --danger-dim: rgba(220, 38, 38, 0.1);
+  --warning: #d97706;
+  --line: rgba(100, 116, 139, 0.25);
+  --step-0: clamp(0.95rem, 0.9rem + 0.3vw, 1.05rem);
+  --step-1: clamp(1.1rem, 1rem + 0.6vw, 1.35rem);
+  --step-2: clamp(1.5rem, 1.3rem + 1.2vw, 2.2rem);
+  --step-3: clamp(2rem, 1.6rem + 2.4vw, 3rem);
+  --space: clamp(1.2rem, 1rem + 1vw, 2rem);
+  --radius: 16px;
+  --shadow: 0 4px 6px rgba(0,0,0,0.06), 0 16px 40px -10px rgba(0,0,0,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  font-family: "Inter", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--step-0);
+  line-height: 1.7;
+  padding: var(--space);
+}
+
+header {
+  max-width: 960px;
+  margin: 0 auto var(--space);
+  text-align: center;
+}
+
+header h1 {
+  font-size: var(--step-3);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+header p {
+  color: var(--muted);
+  margin-top: 0.5em;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space);
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  font-size: var(--step-2);
+  font-weight: 700;
+  margin-bottom: 0.6em;
+}
+
+.desc {
+  color: var(--muted);
+  margin-bottom: 1.2em;
+  line-height: 1.8;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: var(--space);
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .sim-grid { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.2rem;
+}
+
+.panel-title {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.control-label {
+  font-weight: 600;
+  min-width: 90px;
+}
+
+.switch {
+  position: relative;
+  width: 56px;
+  height: 30px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 30px;
+  transition: 0.3s;
+  border: 1px solid #94a3b8;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 22px;
+  width: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+input:checked + .slider {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+input:checked + .slider::before {
+  transform: translateX(26px);
+  background: var(--accent);
+}
+
+.led-group {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+
+.led {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  border: 2px solid #94a3b8;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.08);
+  transition: 0.2s;
+}
+
+.led.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(5, 150, 105, 0.4), inset 0 -2px 4px rgba(0,0,0,0.1);
+}
+
+.led.danger.on {
+  background: var(--danger);
+  border-color: var(--danger);
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.4), inset 0 -2px 4px rgba(0,0,0,0.1);
+}
+
+.led-label {
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+.status-box {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: var(--surface-light);
+  border: 1px solid var(--line);
+  font-size: 0.95em;
+  min-height: 3em;
+}
+
+.status-box.forbidden-state {
+  background: var(--danger-dim);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.truth-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-size: 0.92em;
+}
+
+.truth-table th,
+.truth-table td {
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.6rem;
+  text-align: center;
+}
+
+.truth-table th {
+  background: var(--surface-light);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.truth-table td {
+  color: var(--ink);
+}
+
+.truth-table .active-row {
+  background: var(--accent-dim);
+}
+
+.truth-table .forbidden {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.note {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  background: rgba(217, 119, 6, 0.06);
+  border-left: 3px solid var(--warning);
+  border-radius: 0 10px 10px 0;
+  color: var(--muted);
+  font-size: 0.88em;
+  line-height: 1.7;
+}
+
+/* Circuit SVG styles */
+.circuit-svg {
+  width: 100%;
+  height: auto;
+  max-width: 520px;
+  display: block;
+  margin: 0 auto;
+}
+
+.wire {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.3s, filter 0.3s;
+}
+
+.wire.active {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 3px rgba(5, 150, 105, 0.5));
+}
+
+.wire.danger-active {
+  stroke: var(--danger);
+  filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.5));
+}
+
+.gate-body {
+  fill: var(--surface-light);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.gate-invert {
+  fill: var(--surface-light);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.gate-label {
+  fill: var(--ink);
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.signal-label {
+  fill: var(--muted);
+  font-family: "Inter", "Noto Sans JP", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.signal-label.active {
+  fill: var(--accent);
+}
+
+.signal-label.danger-active {
+  fill: var(--danger);
+}
+
+.dot {
+  fill: #94a3b8;
+  transition: fill 0.3s;
+}
+
+.dot.active {
+  fill: var(--accent);
+}
+
+.dot.danger-active {
+  fill: var(--danger);
+}
+
+.switch-symbol {
+  cursor: pointer;
+}
+
+.switch-lever {
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke 0.3s, transform 0.3s;
+}
+
+.switch-lever.on {
+  stroke: var(--accent);
+}
+
+.switch-contact {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .card { background: #fff; border-color: #ccc; box-shadow: none; }
+  .panel { background: #f5f5f5; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ラッチ回路シミュレーター</h1>
+  <p>スイッチを操作して、回路の信号の流れを確認できます</p>
+</header>
+
+<main>
+
+  <!-- SR Latch -->
+  <section class="card">
+    <h2>SRラッチ（NAND型）</h2>
+    <p class="desc">
+      2つのNANDゲートを相互に接続した基本ラッチ回路です。S̄とR̄は低アクティブ（0が有効）です。
+      信号線の色が緑に光ると「1（High）」、暗い状態が「0（Low）」を示します。
+    </p>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="panel-title">回路図</div>
+        <svg class="circuit-svg" viewBox="0 0 520 300">
+          <!-- NAND Gate Top (produces Q) -->
+          <path class="gate-body" d="M200,60 L260,60 Q290,60 290,95 Q290,130 260,130 L200,130 Z" />
+          <circle class="gate-invert" cx="295" cy="95" r="5" />
+          <!-- NAND Gate Bottom (produces Qbar) -->
+          <path class="gate-body" d="M200,170 L260,170 Q290,170 290,205 Q290,240 260,240 L200,240 Z" />
+          <circle class="gate-invert" cx="295" cy="205" r="5" />
+
+          <!-- Labels -->
+          <text class="gate-label" x="225" y="102">NAND</text>
+          <text class="gate-label" x="225" y="212">NAND</text>
+
+          <!-- S input wire -->
+          <line id="sr-wire-s" class="wire" x1="60" y1="80" x2="200" y2="80" />
+          <text class="signal-label" x="30" y="85">S̄</text>
+
+          <!-- R input wire -->
+          <line id="sr-wire-r" class="wire" x1="60" y1="220" x2="200" y2="220" />
+          <text class="signal-label" x="30" y="225">R̄</text>
+
+          <!-- Cross-coupled wires -->
+          <!-- Top gate output to bottom gate input -->
+          <polyline id="sr-wire-cross1" class="wire" points="300,95 340,95 340,190 200,190" />
+          <!-- Bottom gate output to top gate input -->
+          <polyline id="sr-wire-cross2" class="wire" points="300,205 340,205 340,250 160,250 160,110 200,110" />
+
+          <!-- Q output -->
+          <line id="sr-wire-q" class="wire" x1="300" y1="95" x2="460" y2="95" />
+          <circle id="sr-dot-q" class="dot" cx="460" cy="95" r="7" />
+          <text class="signal-label" x="475" y="100">Q</text>
+
+          <!-- Qbar output -->
+          <line id="sr-wire-qbar" class="wire" x1="300" y1="205" x2="460" y2="205" />
+          <circle id="sr-dot-qbar" class="dot danger" cx="460" cy="205" r="7" />
+          <text class="signal-label" x="475" y="210">Q̄</text>
+
+          <!-- Switch symbols (visual only, actual control is HTML) -->
+          <line id="sr-sw-s" class="switch-lever" x1="60" y1="80" x2="85" y2="65" />
+          <line class="switch-contact" x1="85" y1="55" x2="85" y2="75" />
+
+          <line id="sr-sw-r" class="switch-lever" x1="60" y1="220" x2="85" y2="205" />
+          <line class="switch-contact" x1="85" y1="195" x2="85" y2="215" />
+        </svg>
+
+        <div style="margin-top:1.2rem;">
+          <div class="panel-title">入力スイッチ</div>
+          <div class="controls">
+            <div class="control-row">
+              <span class="control-label">S̄ (Set)</span>
+              <label class="switch">
+                <input type="checkbox" id="sr-s" onchange="updateSR()">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label">R̄ (Reset)</span>
+              <label class="switch">
+                <input type="checkbox" id="sr-r" onchange="updateSR()">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.2rem;">
+          <div class="panel-title">出力状態</div>
+          <div class="led-group">
+            <div class="led" id="led-q"></div>
+            <span class="led-label">Q</span>
+          </div>
+          <div class="led-group">
+            <div class="led danger" id="led-qbar"></div>
+            <span class="led-label">Q̄</span>
+          </div>
+        </div>
+
+        <div class="status-box" id="sr-status">S̄=1, R̄=1 のため、以前の状態を保持します。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">真理値表</div>
+        <table class="truth-table" id="sr-table">
+          <thead>
+            <tr><th>S̄</th><th>R̄</th><th>Q</th><th>Q̄</th><th>状態</th></tr>
+          </thead>
+          <tbody>
+            <tr id="sr-row-11"><td>1</td><td>1</td><td>保持</td><td>保持</td><td>ホールド</td></tr>
+            <tr id="sr-row-10"><td>1</td><td>0</td><td>0</td><td>1</td><td>リセット</td></tr>
+            <tr id="sr-row-01"><td>0</td><td>1</td><td>1</td><td>0</td><td>セット</td></tr>
+            <tr id="sr-row-00"><td>0</td><td>0</td><td colspan="2" class="forbidden">1 (禁止)</td><td class="forbidden">禁止</td></tr>
+          </tbody>
+        </table>
+        <div class="note">
+          NAND型SRラッチでは、S̄とR̄が両方とも0になるとQとQ̄が両方1になり、不定状態に陥ります。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D Latch -->
+  <section class="card">
+    <h2>Dラッチ（透明ラッチ）</h2>
+    <p class="desc">
+      D入力とE（イネーブル）入力を持つラッチです。E=1の間はDの値がそのままQに反映され（透明モード）、
+      E=0になるとその瞬間の値を保持します（ホールドモード）。
+    </p>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="panel-title">回路図</div>
+        <svg class="circuit-svg" viewBox="0 0 520 340">
+          <!-- SR latch core (NAND gates) -->
+          <path class="gate-body" d="M280,60 L340,60 Q370,60 370,95 Q370,130 340,130 L280,130 Z" />
+          <circle class="gate-invert" cx="375" cy="95" r="5" />
+          <path class="gate-body" d="M280,200 L340,200 Q370,200 370,235 Q370,270 340,270 L280,270 Z" />
+          <circle class="gate-invert" cx="375" cy="235" r="5" />
+          <text class="gate-label" x="305" y="102">NAND</text>
+          <text class="gate-label" x="305" y="242">NAND</text>
+
+          <!-- AND gate for D & E (top SR input path) -->
+          <path class="gate-body" d="M140,50 L180,50 Q200,50 200,70 Q200,90 180,90 L140,90 Z" />
+          <text class="gate-label" x="155" y="75">AND</text>
+
+          <!-- AND gate for D̄ & E (bottom SR input path) -->
+          <path class="gate-body" d="M140,110 L180,110 Q200,110 200,130 Q200,150 180,150 L140,150 Z" />
+          <text class="gate-label" x="155" y="135">AND</text>
+
+          <!-- NOT gate for D̄ -->
+          <path class="gate-body" d="M90,120 L110,120 L110,140 L90,140 Z" />
+          <circle class="gate-invert" cx="115" cy="130" r="4" />
+          <text class="gate-label" x="92" y="137">NOT</text>
+
+          <!-- D input wire -->
+          <line id="d-wire-d" class="wire" x1="40" y1="70" x2="140" y2="70" />
+          <text class="signal-label" x="20" y="75">D</text>
+
+          <!-- D to NOT -->
+          <polyline id="d-wire-dtonot" class="wire" points="90,70 90,105 90,105" />
+          <!-- NOT output to lower AND -->
+          <line id="d-wire-notout" class="wire" x1="119" y1="130" x2="140" y2="130" />
+
+          <!-- E input wire (branches to both ANDs) -->
+          <polyline id="d-wire-e" class="wire" points="40,170 80,170 80,85 140,85" />
+          <polyline id="d-wire-e2" class="wire" points="80,170 80,145 140,145" />
+          <text class="signal-label" x="20" y="175">E</text>
+
+          <!-- AND outputs to SR latch -->
+          <line id="d-wire-and1" class="wire" x1="200" y1="70" x2="280" y2="70" />
+          <line id="d-wire-and2" class="wire" x1="200" y1="130" x2="230" y2="130" />
+          <line id="d-wire-and2b" class="wire" x1="230" y1="130" x2="230" y2="220" />
+          <line id="d-wire-and2c" class="wire" x1="230" y1="220" x2="280" y2="220" />
+
+          <!-- Cross-coupled feedback -->
+          <polyline id="d-wire-cross1" class="wire" points="380,95 420,95 420,250 240,250 240,110 280,110" />
+          <polyline id="d-wire-cross2" class="wire" points="380,235 420,235 420,235" />
+
+          <!-- Q output -->
+          <line id="d-wire-q" class="wire" x1="380" y1="95" x2="480" y2="95" />
+          <circle id="d-dot-q" class="dot" cx="480" cy="95" r="7" />
+          <text class="signal-label" x="495" y="100">Q</text>
+
+          <!-- Qbar output -->
+          <line id="d-wire-qbar" class="wire" x1="380" y1="235" x2="480" y2="235" />
+          <circle id="d-dot-qbar" class="dot danger" cx="480" cy="235" r="7" />
+          <text class="signal-label" x="495" y="240">Q̄</text>
+
+          <!-- Switch levers -->
+          <line id="d-sw-d" class="switch-lever" x1="40" y1="70" x2="55" y2="55" />
+          <line class="switch-contact" x1="55" y1="45" x2="55" y2="65" />
+
+          <line id="d-sw-e" class="switch-lever" x1="40" y1="170" x2="55" y2="155" />
+          <line class="switch-contact" x1="55" y1="145" x2="55" y2="165" />
+        </svg>
+
+        <div style="margin-top:1.2rem;">
+          <div class="panel-title">入力スイッチ</div>
+          <div class="controls">
+            <div class="control-row">
+              <span class="control-label">D (Data)</span>
+              <label class="switch">
+                <input type="checkbox" id="d-d" onchange="updateD()">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="control-row">
+              <span class="control-label">E (Enable)</span>
+              <label class="switch">
+                <input type="checkbox" id="d-e" onchange="updateD()">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.2rem;">
+          <div class="panel-title">出力状態</div>
+          <div class="led-group">
+            <div class="led" id="led-dq"></div>
+            <span class="led-label">Q</span>
+          </div>
+          <div class="led-group">
+            <div class="led danger" id="led-dqbar"></div>
+            <span class="led-label">Q̄</span>
+          </div>
+        </div>
+
+        <div class="status-box" id="d-status">E=0 のため、以前の状態を保持します。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">真理値表</div>
+        <table class="truth-table" id="d-table">
+          <thead>
+            <tr><th>E</th><th>D</th><th>Q</th><th>Q̄</th><th>状態</th></tr>
+          </thead>
+          <tbody>
+            <tr id="d-row-00"><td>0</td><td>0</td><td>保持</td><td>保持</td><td>ホールド</td></tr>
+            <tr id="d-row-01"><td>0</td><td>1</td><td>保持</td><td>保持</td><td>ホールド</td></tr>
+            <tr id="d-row-10"><td>1</td><td>0</td><td>0</td><td>1</td><td>リセット</td></tr>
+            <tr id="d-row-11"><td>1</td><td>1</td><td>1</td><td>0</td><td>セット</td></tr>
+          </tbody>
+        </table>
+        <div class="note">
+          E=1 の間は「透明」で、Dの変化がそのままQに反映されます。E=0 で初めて値がラッチされます。
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// --- SR Latch ---
+let srQ = 0;
+let srQbar = 1;
+
+function setWire(id, active, danger) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('active', 'danger-active');
+  if (danger) el.classList.add('danger-active');
+  else if (active) el.classList.add('active');
+}
+
+function setDot(id, active, danger) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('active', 'danger-active');
+  if (danger) el.classList.add('danger-active');
+  else if (active) el.classList.add('active');
+}
+
+function setLabel(id, active, danger) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('active', 'danger-active');
+  if (danger) el.classList.add('danger-active');
+  else if (active) el.classList.add('active');
+}
+
+function setSwitchLever(id, on) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (on) el.classList.add('on');
+  else el.classList.remove('on');
+}
+
+function updateSR() {
+  const sOn = document.getElementById('sr-s').checked;
+  const rOn = document.getElementById('sr-r').checked;
+  const s = sOn ? 0 : 1; // active-low
+  const r = rOn ? 0 : 1;
+
+  // NAND SR latch logic
+  if (s === 0 && r === 0) {
+    srQ = 1; srQbar = 1;
+  } else if (s === 0 && r === 1) {
+    srQ = 1; srQbar = 0;
+  } else if (s === 1 && r === 0) {
+    srQ = 0; srQbar = 1;
+  }
+  // hold when s=1, r=1
+
+  // LEDs
+  document.getElementById('led-q').classList.toggle('on', srQ === 1);
+  document.getElementById('led-qbar').classList.toggle('on', srQbar === 1);
+
+  // Circuit wires
+  setWire('sr-wire-s', s === 0, false);
+  setWire('sr-wire-r', r === 0, false);
+  setWire('sr-wire-q', srQ === 1, srQ === 1 && srQbar === 1);
+  setWire('sr-wire-qbar', srQbar === 1, srQ === 1 && srQbar === 1);
+  setWire('sr-wire-cross1', srQ === 1, srQ === 1 && srQbar === 1);
+  setWire('sr-wire-cross2', srQbar === 1, srQ === 1 && srQbar === 1);
+
+  setDot('sr-dot-q', srQ === 1, srQ === 1 && srQbar === 1);
+  setDot('sr-dot-qbar', srQbar === 1, srQ === 1 && srQbar === 1);
+
+  setSwitchLever('sr-sw-s', sOn);
+  setSwitchLever('sr-sw-r', rOn);
+
+  // Status
+  const status = document.getElementById('sr-status');
+  if (s === 0 && r === 0) {
+    status.textContent = '警告: S̄=0, R̄=0 は禁止状態です。Q=1, Q̄=1 となり、不定状態に陥ります。';
+    status.classList.add('forbidden-state');
+  } else if (s === 0 && r === 1) {
+    status.textContent = 'S̄=0 (有効), R̄=1 のため、Q=1 (セット状態) になります。';
+    status.classList.remove('forbidden-state');
+  } else if (s === 1 && r === 0) {
+    status.textContent = 'S̄=1, R̄=0 (有効) のため、Q=0 (リセット状態) になります。';
+    status.classList.remove('forbidden-state');
+  } else {
+    status.textContent = 'S̄=1, R̄=1 のため、以前の状態を保持します（ホールド）。';
+    status.classList.remove('forbidden-state');
+  }
+
+  // Truth table highlight
+  document.querySelectorAll('#sr-table tbody tr').forEach(tr => tr.classList.remove('active-row'));
+  const row = document.getElementById('sr-row-' + s + r);
+  if (row) row.classList.add('active-row');
+}
+
+// --- D Latch ---
+let dQ = 0;
+let dQbar = 1;
+
+function updateD() {
+  const dOn = document.getElementById('d-d').checked;
+  const eOn = document.getElementById('d-e').checked;
+  const d = dOn ? 1 : 0;
+  const e = eOn ? 1 : 0;
+  const dbar = d === 1 ? 0 : 1;
+
+  if (e === 1) {
+    dQ = d;
+    dQbar = dbar;
+  }
+
+  // LEDs
+  document.getElementById('led-dq').classList.toggle('on', dQ === 1);
+  document.getElementById('led-dqbar').classList.toggle('on', dQbar === 1);
+
+  // Circuit wires
+  setWire('d-wire-d', d === 1, false);
+  setWire('d-wire-dtonot', d === 1, false);
+  setWire('d-wire-notout', dbar === 1, false);
+  setWire('d-wire-e', e === 1, false);
+  setWire('d-wire-e2', e === 1, false);
+
+  // AND outputs = D & E, D̄ & E
+  const and1 = (d === 1 && e === 1) ? 1 : 0;
+  const and2 = (dbar === 1 && e === 1) ? 1 : 0;
+  setWire('d-wire-and1', and1 === 1, false);
+  setWire('d-wire-and2', and2 === 1, false);
+  setWire('d-wire-and2b', and2 === 1, false);
+  setWire('d-wire-and2c', and2 === 1, false);
+
+  // Cross-coupled feedback
+  setWire('d-wire-cross1', dQ === 1, false);
+  setWire('d-wire-cross2', dQbar === 1, false);
+
+  // Outputs
+  setWire('d-wire-q', dQ === 1, false);
+  setWire('d-wire-qbar', dQbar === 1, false);
+  setDot('d-dot-q', dQ === 1, false);
+  setDot('d-dot-qbar', dQbar === 1, false);
+
+  // Switch levers
+  setSwitchLever('d-sw-d', dOn);
+  setSwitchLever('d-sw-e', eOn);
+
+  // Status
+  const status = document.getElementById('d-status');
+  if (e === 1) {
+    status.textContent = `E=1 のめ透明モード。D=${d} がそのまま Q=${dQ} に反映されます。`;
+  } else {
+    status.textContent = `E=0 のためホールドモード。以前の値 Q=${dQ} を保持します。D=${d} は無視されます。`;
+  }
+
+  // Truth table highlight
+  document.querySelectorAll('#d-table tbody tr').forEach(tr => tr.classList.remove('active-row'));
+  const row = document.getElementById('d-row-' + e + d);
+  if (row) row.classList.add('active-row');
+}
+
+updateSR();
+updateD();
+</script>
+<h2 id="sec-16" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">具体的用途</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチ回路は、<strong style="font-weight:700;">「一時的にデータを受け取って保持しつつ、回路をシンプルに保ちたい場面」</strong> で使われます。</p>
+<h3 id="sec-17" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">核心：なぜラッチを選ぶのか</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">フリップフロップでも記憶はできますが、ラッチ回路が選ばれるのは主に以下の理由からです。</p>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">回路規模が小さい</strong>（トランジスタ数が少ない）</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">消費電力が低い</strong></li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">速度が速い</strong>ことがある</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">非同期な制御</strong>が必要な場面に適している</li></ul>
+<h3 id="sec-18" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">具体的な用途</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">1. バス（データ通路）の一時的な保持</strong>
+複数のデバイスが同じデータ線（バス）を共有するシステムでは、あるデバイスがデータを送っている間、他のデバイスにそのデータが「見える」必要があります。この間、ラッチがイネーブル信号でデータを透明に通し、送り終わったら保持します。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">2. 入出力ポートの制御</strong>
+マイクロプロセッサが外部機器にデータを送るとき、一時的にデータをラッチに置いておき、機器が確実に読み取れるようにします。イネーブル信号で「今送るよ」と知らせ、それ以降はラッチが値を保持します。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">3. 非同期の手動スイッチのチャタリング除去</strong>
+機械的なスイッチを押すと、接点がバタバタと何度もON/OFFを繰り返す「チャタリング」が起こります。ラッチ回路を使うと、最初のONを検出してそれ以降は無視するようにでき、安定した信号を得られます。</p>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">4. パワー消費を抑えたい携帯機器</strong>
+フリップフロップよりトランジスタ数が少ないため、省電力が重要な組み込み機器やモバイル機器の一部回路で使われることがあります。</p>
+<h3 id="sec-19" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">フリップフロップとの使い分け</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">ラッチとフリップフロップは、用途で明確に分かれます。</p>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">状況</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">選ぶ回路</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">理由</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">クロック同期した精密なタイミング制御</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">フリップフロップ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">エッジで確実に取り込める</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">非同期なゲート信号でデータを通したい</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">ラッチ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">イネーブル中はデータがそのまま通る</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">回路規模と消費電力を最小にしたい</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">ラッチ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">ゲート数が少ない</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">バスの一時保持やI/O制御</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">ラッチ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">イネーブル信号と相性が良い</td></tr></tbody></table></div>
+<h3 id="sec-20" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">イメージで言うと</h3>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">フリップフロップは「<strong style="font-weight:700;">カメラ</strong>」（瞬間を切り取って保存）、ラッチは「<strong style="font-weight:700;">透明な保存容器に蓋をする</strong>」（蓋を開けている間は中身が見えるし変えられる。蓋を閉めた瞬間の中身が保存される）です。</p>
+<h2 id="sec-21" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">総括</h2>
+<p style="margin:0 0 1.15em;font-size:inherit;line-height:inherit;color:inherit;">本日記事のまとめをしていきます</p>
+<h3 id="sec-22" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">ラッチ回路とは</h3>
+<p style="margin:22px 0 10px;padding:7px 12px;border-left:4px solid #60a5fa;border-radius:0 4px 4px 0;background-color:#eff6ff;color:#1e40af;font-size:14.5px;line-height:1.7;"><strong style="font-weight:700;">1ビットの情報（0または1）を記憶・保持できる、最も基本的な記憶回路です。</strong></p>
+<h3 id="sec-23" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">動作の核心</h3>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">イネーブル信号が有効な間は「透明」</strong>: 入力がそのまま出力に反映される</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">イネーブルがオフになった瞬間</strong>: その時の値を保持し続ける</li></ul>
+<h3 id="sec-24" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">主な種類</h3>
+<div style="margin:18px 0 24px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:8px;"><table style="width:100%;border-collapse:collapse;border-spacing:0;background-color:#ffffff;font-size:14px;line-height:1.65;"><thead><tr><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">種類</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">入力</th><th style="padding:10px 12px;border:1px solid #cbd5e1;background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap;vertical-align:middle;">特徴</th></tr></thead><tbody><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">SRラッチ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">S̄（セット）、R̄（リセット）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#ffffff;">最も基本的。S̄とR̄を同時に有効にすると禁止状態になる</td></tr><tr><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">Dラッチ</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">D（データ）、E（イネーブル）</td><td style="padding:9px 12px;border:1px solid #e2e8f0;color:#1f2937;font-size:inherit;line-height:inherit;vertical-align:top;background-color:#f6f9fc;">SRの禁止状態を解消。E=1の間はDがそのままQに出る透明ラッチ</td></tr></tbody></table></div>
+<h3 id="sec-25" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">なぜ使うのか</h3>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">フリップフロップより<strong style="font-weight:700;">回路規模が小さく、消費電力が低い</strong></li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;">バスの一時保持やI/O制御など、<strong style="font-weight:700;">イネーブル信号でデータを通したい場面</strong>に最適</li></ul>
+<h3 id="sec-26" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">フリップフロップとの違い</h3>
+<ul style="margin:.8em 0 1.1em;padding-left:1.6em;font-size:inherit;line-height:inherit;color:inherit;"><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">ラッチ</strong>: イネーブルのレベル（Highの間ずっと）で動作</li><li style="margin:.35em 0;font-size:inherit;line-height:inherit;color:inherit;"><strong style="font-weight:700;">フリップフロップ</strong>: クロックのエッジ（立ち上がりの瞬間だけ）で動作</li></ul>
+<h3 id="sec-27" style="margin:40px 0 16px;padding:0 0 7px;border-bottom:2px solid #bfdbfe;color:#1e3a8a;font-size:19px;line-height:1.55;font-weight:700;scroll-margin-top:80px;">一言で覚えると</h3>
+<blockquote style="margin:20px 0;padding:14px 18px;border-left:4px solid #94a3b8;border-radius:0 8px 8px 0;background-color:#f8fafc;color:#475569;font-size:14.5px;line-height:1.85;"><p style="margin:0;color:inherit;font-size:inherit;line-height:inherit;"><strong style="font-weight:700;">「蓋を開けている間は中身が見えて変えられる。蓋を閉めた瞬間の中身が記憶される」</strong>透明な保存容器。</p></blockquote>
+<h2 id="sec-28" style="margin:48px 0 22px;padding:12px 18px;border-radius:8px;background-color:#1e3a8a;background-image:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);color:#ffffff;font-size:22px;line-height:1.5;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(30,58,138,.18);scroll-margin-top:80px;">関連記事</h2>
+<div data-role="related-articles" style="margin:0;padding:0;">
+<p style="margin:0 0 14px;font-size:13px;line-height:1.8;color:#475569;">この記事と内容が近い過去記事を、ブログ内の記事から自動で選びました。</p>
+<a href="https://yoshishinnze.hatenablog.com/entry/2026/09/17/043000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">ネットワーク</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2026.09.17</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">パケットを転送するデバイス<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">以前パケットがネットワークで伝達される仕組みについて説明しました。 ではこのパケットを組織や、インターネットを経由して伝達する実際のデバイスは何でしょうか？ 本日テーマ： パケットを組織間、インターネットを経由して伝達するデバイスについ…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2025/12/09/000000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">ネットワーク</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2025.12.09</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">ネットワーク接続の遠隔監視プロトコル<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">ネットワークには、PC以外にもさまざまなものが接続されています。 それも、いつだれが接続したかもわからないようなものがつながっていて、びっくりすることもあります。 そんな接続物を把握するために使うためのルールが SNMP（Simple…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2026/02/05/000000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">ネットワーク</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2026.02.05</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">通信のカプセル化とは<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">通信は、通常ネットワークを通過することが出来ないように設定されることが多いです。 そんな通信上の制約の中でも、サーバと会話したいというケースがあります。 そんなときに使われる手法が 「カプセル化」 です。 通信におけるカプセル化は、一言…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2026/01/30/000000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">ネットワーク</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2026.01.30</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">拠点間を接続するネットワークサービス<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">拠点間を接続するネットワークサービスには実はいろんなタイプがあります。 今回はそんなタイプごとのネットワークサービスについて説明します。 公衆網（インターネット）グループ 「みんなで使う公共の道路」を工夫して使うグループです。 イメージ…</p>
+</a>
+<a href="https://yoshishinnze.hatenablog.com/entry/2025/12/18/000000" target="_blank" rel="noopener" data-related-card="1" style="display:block;margin:0 0 12px;padding:14px 16px;border:1px solid #dbeafe;border-left:5px solid #2563eb;border-radius:0 10px 10px 0;background-color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.04);text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;"><span style="display:inline-block;padding:2px 9px;border-radius:999px;background-color:#eff6ff;color:#1e40af;font-size:10.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;">ネットワーク</span><span style="font-size:11px;line-height:1.6;color:#64748b;font-weight:600;letter-spacing:.02em;">2025.12.18</span></div>
+<div style="margin:7px 0 0;font-size:15.5px;line-height:1.55;font-weight:700;color:#1e3a8a;">今は無き無線の暗号化方式・WEP<span aria-hidden="true" style="color:#2563eb;font-weight:700;"> →</span></div>
+<p style="margin:5px 0 0;font-size:12.5px;line-height:1.7;color:#475569;">WEP（Wired Equivalent Privacy）は、その名の通り 「無線LANにおいて、有線（Wired）と同等（Equivalent）のプライバシー（Privacy）を実現すること」 を目的に作られた、世界初の無線LANセキ…</p>
+</a>
+<p style="margin:12px 0 0;font-size:11.5px;line-height:1.65;color:#94a3b8;">※ 本文と過去記事のタイトル・概要の類似度による自動選定です。</p>
+</div>
+</div>
+
+<script>
+/*!
+ * hatena_interactive.js
+ * はてなブログの記事本文に貼り付ける、依存ライブラリなしの軽量インタラクション集。
+ *
+ * - 読了プログレスバー
+ * - 解答のクイズモード（ぼかし → クリックで開示、進捗カウンタ）
+ * - コードブロックのコピー
+ * - 目次のスムーズスクロール＋現在地ハイライト
+ * - 見出しクリックでリンクコピー
+ * - VXLAN カプセル化のミニクイズ
+ * - キーボードショートカット（Q / R / T / ?）
+ *
+ * 記事内のスクリプトが使えない場合は、はてなブログの
+ * 「デザイン > カスタマイズ > 記事下」などにこのファイルの中身を貼り付けてください。
+ */
+(function () {
+  "use strict";
+
+  var root = document.querySelector("[data-hatena-article]");
+  if (!root || root.getAttribute("data-enhanced") === "1") return;
+  root.setAttribute("data-enhanced", "1");
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (err) {}
+
+  var STORAGE_KEY = "hatena-quiz:" + location.pathname;
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function store(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (err) {}
+  }
+
+  function restore(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* トースト                                                           */
+  /* ------------------------------------------------------------------ */
+
+  var toastEl = null;
+  var toastTimer = null;
+
+  function toast(message) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      toastEl.style.cssText =
+        "position:fixed;left:50%;bottom:92px;z-index:10000;" +
+        "transform:translateX(-50%) translateY(10px);" +
+        "max-width:min(88vw,440px);padding:10px 18px;border-radius:999px;" +
+        "background:rgba(15,23,42,.94);color:#fff;font-size:13px;" +
+        "line-height:1.65;text-align:center;font-weight:600;" +
+        "box-shadow:0 10px 30px rgba(15,23,42,.32);opacity:0;" +
+        "pointer-events:none;transition:opacity .2s ease,transform .2s ease;" +
+        "font-family:inherit;";
+      document.body.appendChild(toastEl);
+    }
+
+    toastEl.textContent = message;
+    requestAnimationFrame(function () {
+      toastEl.style.opacity = "1";
+      toastEl.style.transform = "translateX(-50%) translateY(0)";
+    });
+
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.style.opacity = "0";
+      toastEl.style.transform = "translateX(-50%) translateY(10px)";
+    }, 2200);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* コピー                                                             */
+  /* ------------------------------------------------------------------ */
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.cssText =
+        "position:fixed;top:-1000px;left:-1000px;opacity:0;";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        var ok = document.execCommand("copy");
+        area.remove();
+        ok ? resolve() : reject(new Error("copy failed"));
+      } catch (err) {
+        area.remove();
+        reject(err);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 紙吹雪（小さい祝福）                                               */
+  /* ------------------------------------------------------------------ */
+
+  function burst(x, y, count) {
+    if (reduceMotion) return;
+
+    var colors = [
+      "#2563eb",
+      "#22d3ee",
+      "#10b981",
+      "#f59e0b",
+      "#ef4444",
+      "#8b5cf6",
+    ];
+    var layer = document.createElement("div");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText =
+      "position:fixed;inset:0;z-index:10001;overflow:hidden;" +
+      "pointer-events:none;";
+    document.body.appendChild(layer);
+
+    for (var i = 0; i < (count || 32); i++) {
+      var piece = document.createElement("span");
+      var size = 6 + Math.random() * 7;
+      piece.style.cssText =
+        "position:absolute;left:" +
+        x +
+        "px;top:" +
+        y +
+        "px;width:" +
+        size +
+        "px;height:" +
+        size * 0.55 +
+        "px;border-radius:2px;background:" +
+        colors[i % colors.length] +
+        ";opacity:1;will-change:transform,opacity;";
+      layer.appendChild(piece);
+
+      var angle = Math.random() * Math.PI * 2;
+      var distance = 80 + Math.random() * 230;
+      var dx = Math.cos(angle) * distance;
+      var dy = Math.sin(angle) * distance + 130;
+      var spin = Math.random() * 720 - 360;
+
+      var animation = piece.animate(
+        [
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          {
+            transform:
+              "translate(" + dx + "px," + dy + "px) rotate(" + spin + "deg)",
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 1100 + Math.random() * 700,
+          easing: "cubic-bezier(.2,.7,.3,1)",
+          fill: "forwards",
+        }
+      );
+      animation.onfinish = function () {
+        this.cancel();
+      };
+    }
+
+    window.setTimeout(function () {
+      layer.remove();
+    }, 2400);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 読了プログレスバー                                                 */
+  /* ------------------------------------------------------------------ */
+
+  var progressBar = document.createElement("div");
+  progressBar.setAttribute("aria-hidden", "true");
+  progressBar.style.cssText =
+    "position:fixed;top:0;left:0;height:3px;width:0%;z-index:9999;" +
+    "background:linear-gradient(90deg,#1e3a8a,#3b82f6,#22d3ee);" +
+    "box-shadow:0 0 8px rgba(59,130,246,.6);pointer-events:none;" +
+    "transition:width .08s linear;";
+  document.body.appendChild(progressBar);
+
+  function updateProgress() {
+    var rect = root.getBoundingClientRect();
+    var total = rect.height - window.innerHeight;
+    var scrolled = -rect.top;
+    var ratio = total > 0 ? scrolled / total : 1;
+    progressBar.style.width = clamp(ratio, 0, 1) * 100 + "%";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* フローティング操作パネル                                           */
+  /* ------------------------------------------------------------------ */
+
+  var panel = document.createElement("div");
+  panel.setAttribute("data-role", "controls");
+  panel.style.cssText =
+    "position:fixed;right:14px;bottom:16px;z-index:9998;display:flex;" +
+    "flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;" +
+    "max-width:calc(100vw - 28px);padding:7px;border-radius:18px;" +
+    "background:rgba(255,255,255,.94);border:1px solid #dbeafe;" +
+    "box-shadow:0 12px 32px rgba(15,23,42,.18);font-family:inherit;";
+  document.body.appendChild(panel);
+
+  var BUTTON_STYLE =
+    "appearance:none;border:0;border-radius:999px;padding:7px 12px;" +
+    "font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;" +
+    "background:#eff6ff;color:#1e40af;font-family:inherit;" +
+    "white-space:nowrap;transition:background .15s ease,color .15s ease," +
+    "transform .12s ease;";
+
+  function makeButton(label, title) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (title) button.title = title;
+    button.style.cssText = BUTTON_STYLE;
+    button.addEventListener("mouseenter", function () {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      button.style.background = "#dbeafe";
+    });
+    button.addEventListener("mouseleave", function () {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      button.style.background = "#eff6ff";
+    });
+    button.addEventListener("pointerdown", function () {
+      button.style.transform = "scale(.96)";
+    });
+    button.addEventListener("pointerup", function () {
+      button.style.transform = "";
+    });
+    button.addEventListener("pointerleave", function () {
+      button.style.transform = "";
+    });
+    panel.appendChild(button);
+    return button;
+  }
+
+  var quizButton = makeButton("クイズ", "解答を隠して自習モードにする（Q）");
+  var revealButton = makeButton("全表示", "解答をすべて表示する（R）");
+  revealButton.style.display = "none";
+  var counter = document.createElement("span");
+  counter.setAttribute("aria-live", "polite");
+  counter.style.cssText =
+    "padding:0 4px;font-size:12px;font-weight:700;color:#64748b;" +
+    "font-variant-numeric:tabular-nums;display:none;";
+  panel.appendChild(counter);
+
+  var topButton = makeButton("↑", "ページの先頭へ（T）");
+
+  /* ------------------------------------------------------------------ */
+  /* クイズモード                                                       */
+  /* ------------------------------------------------------------------ */
+
+  var answers = Array.prototype.slice.call(
+    root.querySelectorAll('p[data-answer="1"]')
+  );
+  if (!answers.length) {
+    answers = Array.prototype.slice.call(root.querySelectorAll("p")).filter(
+      function (p) {
+        return p.textContent.replace(/^\s+/, "").indexOf("解答：") === 0;
+      }
+    );
+    answers.forEach(function (p) {
+      p.setAttribute("data-answer", "1");
+    });
+  }
+
+  var total = answers.length;
+  var revealed = 0;
+  var quizOn = false;
+  var celebrated = false;
+
+  answers.forEach(function (p, index) {
+    p.setAttribute("data-revealed", "0");
+
+    p.addEventListener("click", function () {
+      if (!quizOn) return;
+      revealAnswer(p);
+    });
+
+    p.addEventListener("keydown", function (event) {
+      if (!quizOn) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        revealAnswer(p);
+      }
+    });
+
+    if (index === 0) {
+      p.setAttribute("data-first-answer", "1");
+    }
+  });
+
+  function updateCounter() {
+    counter.textContent = revealed + " / " + total;
+    if (revealed === total && total > 0) {
+      counter.style.color = "#047857";
+    } else {
+      counter.style.color = "#64748b";
+    }
+  }
+
+  function blurAnswer(p) {
+    p.style.filter = "blur(5px)";
+    p.style.cursor = "zoom-in";
+    p.style.userSelect = "none";
+    p.style.transition = "filter .25s ease";
+    p.style.outline = "1px dashed rgba(16,185,129,.45)";
+    p.style.outlineOffset = "2px";
+    p.setAttribute("aria-label", "解答を表示（クリックまたは Enter）");
+  }
+
+  function unblurAnswer(p) {
+    p.style.filter = "";
+    p.style.cursor = "";
+    p.style.userSelect = "";
+    p.style.outline = "";
+    p.style.outlineOffset = "";
+  }
+
+  function revealAnswer(p) {
+    if (p.getAttribute("data-revealed") === "1") return;
+    p.setAttribute("data-revealed", "1");
+    p.style.filter = "none";
+    p.style.cursor = "pointer";
+    p.style.userSelect = "";
+    p.style.outline = "";
+    p.style.outlineOffset = "";
+    p.setAttribute("aria-label", "解答を表示しました");
+    revealed += 1;
+    updateCounter();
+
+    if (!reduceMotion) {
+      p.animate(
+        [
+          { boxShadow: "0 0 0 0 rgba(16,185,129,.55)" },
+          { boxShadow: "0 0 0 10px rgba(16,185,129,0)" },
+        ],
+        { duration: 620, easing: "ease-out" }
+      );
+    }
+
+    if (quizOn && total > 0 && revealed === total && !celebrated) {
+      celebrated = true;
+      toast("全 " + total + " 問、解答を表示しました。おつかれさまでした！");
+      burst(window.innerWidth / 2, window.innerHeight * 0.36, 40);
+    }
+  }
+
+  function setQuiz(enabled, silent) {
+    quizOn = enabled;
+    celebrated = false;
+
+    quizButton.setAttribute("aria-pressed", enabled ? "true" : "false");
+    quizButton.textContent = enabled ? "クイズ中" : "クイズ";
+    quizButton.style.background = enabled ? "#1e3a8a" : "#eff6ff";
+    quizButton.style.color = enabled ? "#ffffff" : "#1e40af";
+    quizButton.style.boxShadow = enabled
+      ? "0 3px 10px rgba(30,58,138,.32)"
+      : "";
+
+    revealButton.style.display = enabled ? "" : "none";
+    counter.style.display = enabled ? "" : "none";
+
+    revealed = 0;
+    celebrated = false;
+
+    answers.forEach(function (p) {
+      p.setAttribute("data-revealed", "0");
+      if (enabled) {
+        p.setAttribute("tabindex", "0");
+        p.setAttribute("role", "button");
+        blurAnswer(p);
+      } else {
+        p.removeAttribute("tabindex");
+        p.removeAttribute("role");
+        p.removeAttribute("aria-label");
+        unblurAnswer(p);
+      }
+    });
+
+    updateCounter();
+    store(STORAGE_KEY, enabled ? "1" : "0");
+
+    if (enabled && !silent) {
+      toast("クイズモード：解答はクリックで表示（Q で解除）");
+    }
+  }
+
+  quizButton.addEventListener("click", function () {
+    setQuiz(!quizOn);
+  });
+
+  revealButton.addEventListener("click", function () {
+    if (!quizOn) return;
+    answers.forEach(revealAnswer);
+  });
+
+  topButton.addEventListener("click", function () {
+    window.scrollTo({
+      top: 0,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  });
+
+  if (total > 0 && restore(STORAGE_KEY) === "1") {
+    setQuiz(true, true);
+  } else if (total === 0) {
+    quizButton.style.display = "none";
+    revealButton.style.display = "none";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* コードブロックのコピー                                             */
+  /* ------------------------------------------------------------------ */
+
+  Array.prototype.forEach.call(root.querySelectorAll("pre"), function (pre) {
+    var wrapper = document.createElement("div");
+    wrapper.style.cssText = "position:relative;margin:18px 0 24px;";
+    pre.style.margin = "0";
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "コピー";
+    button.title = "このコードをコピー";
+    button.style.cssText =
+      "position:absolute;top:8px;right:8px;z-index:2;appearance:none;" +
+      "border:1px solid rgba(148,163,184,.55);border-radius:6px;" +
+      "padding:4px 10px;font-family:inherit;font-size:11.5px;" +
+      "font-weight:700;line-height:1.5;cursor:pointer;" +
+      "color:#e2e8f0;background:rgba(15,23,42,.72);" +
+      "transition:background .15s ease,color .15s ease;";
+    wrapper.appendChild(button);
+
+    button.addEventListener("click", function () {
+      copyText(pre.innerText)
+        .then(function () {
+          button.textContent = "コピー済み";
+          button.style.background = "#10b981";
+          button.style.borderColor = "#10b981";
+          button.style.color = "#ffffff";
+          window.setTimeout(function () {
+            button.textContent = "コピー";
+            button.style.background = "rgba(15,23,42,.72)";
+            button.style.borderColor = "rgba(148,163,184,.55)";
+            button.style.color = "#e2e8f0";
+          }, 1600);
+        })
+        .catch(function () {
+          toast("コピーできませんでした。手動で選択してください。");
+        });
+    });
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 目次：スムーズスクロール＋現在地ハイライト                         */
+  /* ------------------------------------------------------------------ */
+
+  // 環境によって id が落ちても、目次リンクが動くように補完する
+  Array.prototype.forEach.call(
+    root.querySelectorAll("h2,h3,h4"),
+    function (heading, index) {
+      if (!heading.id) {
+        heading.id = "sec-" + (index + 1);
+      }
+    }
+  );
+
+  var toc = root.querySelector('[aria-label="目次"]');
+  var tocLinks = toc
+    ? Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'))
+    : [];
+
+  tocLinks.forEach(function (link) {
+    link.style.padding = "1px 4px";
+    link.style.margin = "0 -4px";
+    link.style.borderRadius = "4px";
+    link.style.transition = "background .15s ease,color .15s ease";
+
+    link.addEventListener("click", function (event) {
+      var id = link.getAttribute("href").slice(1);
+      var target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#" + id);
+      }
+    });
+  });
+
+  var activeLink = null;
+
+  function updateActiveToc() {
+    if (!tocLinks.length) return;
+
+    var line = window.scrollY + 140;
+    var current = null;
+
+    tocLinks.forEach(function (link) {
+      var id = link.getAttribute("href").slice(1);
+      var heading = document.getElementById(id);
+      if (!heading) return;
+      if (heading.getBoundingClientRect().top + window.scrollY <= line) {
+        current = link;
+      }
+    });
+
+    if (current === activeLink) return;
+
+    if (activeLink) {
+      activeLink.style.background = "";
+      activeLink.style.color = "";
+      activeLink.style.fontWeight = "";
+    }
+
+    activeLink = current;
+
+    if (activeLink) {
+      activeLink.style.background = "#dbeafe";
+      activeLink.style.color = "#1e3a8a";
+      activeLink.style.fontWeight = "700";
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 見出しクリックでリンクをコピー                                     */
+  /* ------------------------------------------------------------------ */
+
+  Array.prototype.forEach.call(
+    root.querySelectorAll("h2[id],h3[id],h4[id]"),
+    function (heading) {
+      heading.style.cursor = "pointer";
+      heading.title = "クリックでこの見出しの URL をコピー";
+
+      heading.addEventListener("click", function () {
+        var selected = window.getSelection
+          ? String(window.getSelection())
+          : "";
+        if (selected.length > 0) return;
+
+        var url =
+          location.origin +
+          location.pathname +
+          location.search +
+          "#" +
+          heading.id;
+
+        copyText(url)
+          .then(function () {
+            toast("見出しリンクをコピーしました");
+          })
+          .catch(function () {
+            toast("コピーできませんでした");
+          });
+      });
+    }
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* VXLAN カプセル化ミニクイズ                                         */
+  /* ------------------------------------------------------------------ */
+
+  (function initPuzzle() {
+    var box = root.querySelector('[data-widget="vxlan-puzzle"]');
+    if (!box) return;
+
+    var chips = Array.prototype.slice.call(
+      box.querySelectorAll("[data-order]")
+    );
+    var slotRow = box.querySelector('[data-role="slots"]');
+    var status = box.querySelector('[data-role="status"]');
+    var resetButton = box.querySelector('[data-role="reset"]');
+    var hintButton = box.querySelector('[data-role="hint"]');
+    var hintText = box.querySelector('[data-role="hint-text"]');
+    if (!chips.length || !slotRow) return;
+
+    var picked = [];
+    var checked = false;
+
+    function chipBaseStyle(chip) {
+      chip.disabled = false;
+      chip.style.opacity = "";
+      chip.style.cursor = "pointer";
+      chip.style.transform = "";
+      chip.style.background = "#ffffff";
+      chip.style.color = "#1e3a8a";
+    }
+
+    function render() {
+      slotRow.innerHTML = "";
+
+      for (var i = 0; i < 4; i++) {
+        var slot = document.createElement("span");
+        slot.style.cssText =
+          "display:inline-flex;align-items:center;justify-content:center;" +
+          "min-width:92px;min-height:36px;padding:6px 10px;" +
+          "border-radius:8px;border:1px dashed #93c5fd;" +
+          "background:#f8fafc;color:#1e3a8a;font-size:12px;" +
+          "font-weight:700;text-align:center;line-height:1.35;" +
+          "transition:background .15s ease,border-color .15s ease;";
+
+        var chip = picked[i];
+
+        if (chip) {
+          slot.textContent = chip.textContent;
+
+          if (checked) {
+            var good = Number(chip.getAttribute("data-order")) === i + 1;
+            slot.style.borderStyle = "solid";
+            slot.style.borderColor = good ? "#10b981" : "#ef4444";
+            slot.style.background = good ? "#ecfdf5" : "#fef2f2";
+            slot.style.color = good ? "#065f46" : "#991b1b";
+          } else {
+            slot.style.borderStyle = "solid";
+            slot.style.borderColor = "#60a5fa";
+            slot.style.background = "#dbeafe";
+          }
+        } else {
+          slot.textContent = "？";
+        }
+
+        slotRow.appendChild(slot);
+
+        if (i < 3) {
+          var arrow = document.createElement("span");
+          arrow.textContent = "→";
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.style.cssText =
+            "color:#93c5fd;font-size:12px;font-weight:700;";
+          slotRow.appendChild(arrow);
+        }
+      }
+    }
+
+    function check() {
+      checked = true;
+      var ok = picked.every(function (chip, index) {
+        return Number(chip.getAttribute("data-order")) === index + 1;
+      });
+
+      render();
+
+      if (ok) {
+        status.textContent =
+          "正解！外側から IPv4 → UDP → VXLAN → イーサネットフレームの順です。";
+        status.style.color = "#047857";
+        chips.forEach(function (chip) {
+          chip.disabled = true;
+          chip.style.cursor = "default";
+        });
+        var rect = box.getBoundingClientRect();
+        burst(rect.left + rect.width / 2, rect.top + 40, 18);
+      } else {
+        status.textContent =
+          "おしい！外側（トンネルの入口）から順番に選び直してみましょう。";
+        status.style.color = "#b91c1c";
+      }
+    }
+
+    chips.forEach(function (chip) {
+      chipBaseStyle(chip);
+
+      chip.addEventListener("click", function () {
+        if (chip.disabled || picked.length >= 4) return;
+
+        picked.push(chip);
+        chip.disabled = true;
+        chip.style.opacity = ".35";
+        chip.style.cursor = "default";
+        chip.style.transform = "scale(.97)";
+        chip.style.background = "#e2e8f0";
+        chip.style.color = "#64748b";
+
+        checked = false;
+        status.textContent = "";
+        render();
+
+        if (picked.length === 4) check();
+      });
+    });
+
+    if (resetButton) {
+      resetButton.addEventListener("click", function () {
+        picked = [];
+        checked = false;
+        status.textContent = "";
+        chips.forEach(chipBaseStyle);
+        render();
+      });
+    }
+
+    if (hintButton && hintText) {
+      hintButton.addEventListener("click", function () {
+        var shown = hintText.style.display !== "none";
+        hintText.style.display = shown ? "none" : "";
+        hintButton.textContent = shown ? "ヒント" : "ヒントを隠す";
+      });
+    }
+
+    render();
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* 関連記事カード                                                     */
+  /* ------------------------------------------------------------------ */
+
+  (function setupRelatedCards() {
+    var cards = root.querySelectorAll("[data-related-card]");
+    if (!cards.length) return;
+
+    function activate(card) {
+      if (!reduceMotion) {
+        card.style.transform = "translateY(-2px)";
+      }
+      card.style.boxShadow = "0 10px 24px rgba(30,58,138,.16)";
+      card.style.backgroundColor = "#f8fbff";
+    }
+
+    function deactivate(card) {
+      card.style.transform = "";
+      card.style.boxShadow = "";
+      card.style.backgroundColor = "";
+    }
+
+    Array.prototype.forEach.call(cards, function (card) {
+      card.addEventListener("mouseenter", function () {
+        activate(card);
+      });
+      card.addEventListener("mouseleave", function () {
+        deactivate(card);
+      });
+      card.addEventListener("focus", function () {
+        activate(card);
+      });
+      card.addEventListener("blur", function () {
+        deactivate(card);
+      });
+    });
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* キーボードショートカット                                           */
+  /* ------------------------------------------------------------------ */
+
+  document.addEventListener("keydown", function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    var target = event.target;
+    if (
+      target &&
+      (target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    ) {
+      return;
+    }
+
+    var key = event.key.toLowerCase();
+
+    if (key === "q" || key === "Q") {
+      if (total === 0) return;
+      event.preventDefault();
+      setQuiz(!quizOn);
+    } else if (key === "r") {
+      if (!quizOn) return;
+      event.preventDefault();
+      answers.forEach(revealAnswer);
+    } else if (key === "t") {
+      event.preventDefault();
+      window.scrollTo({
+        top: 0,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    } else if (event.key === "?") {
+      event.preventDefault();
+      toast("Q: クイズ切替 / R: 解答を全表示 / T: 先頭へ / 見出しクリック: リンクをコピー");
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* スクロールイベント                                                 */
+  /* ------------------------------------------------------------------ */
+
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      updateProgress();
+      updateActiveToc();
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+})();
+</script>
